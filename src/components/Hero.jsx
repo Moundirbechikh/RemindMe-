@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motion, MotionConfig } from "framer-motion";
 import {
   Target,
   Wallet,
@@ -71,12 +72,89 @@ const CARD =
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2";
 
+/* Courbes & variantes Framer Motion */
+const EASE_SMOOTH = [0.22, 1, 0.36, 1];
+
+const heroContainerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.11,
+      delayChildren: 0.08,
+    },
+  },
+};
+
+const heroStepVariants = {
+  hidden: { opacity: 0, y: 18, scale: 0.985 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      duration: 0.5,
+      ease: EASE_SMOOTH,
+    },
+  },
+};
+
+const widgetGroupVariants = {
+  hidden: { opacity: 0, y: 22 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: EASE_SMOOTH,
+      staggerChildren: 0.1,
+      delayChildren: 0.18,
+    },
+  },
+};
+
+const widgetItemVariants = {
+  hidden: { opacity: 0, y: 16, scale: 0.98 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      duration: 0.45,
+      ease: EASE_SMOOTH,
+    },
+  },
+};
+
+const featureGridVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.09,
+    },
+  },
+};
+
+const featureCardVariants = {
+  hidden: { opacity: 0, y: 20, scale: 0.98 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      duration: 0.48,
+      ease: EASE_SMOOTH,
+    },
+  },
+};
+
 /* ------------------------------------------------------------------ */
 /*  Widgets d'aperçu                                                   */
 /* ------------------------------------------------------------------ */
 function GoalsWidget() {
   return (
-    <article
+    <motion.article
+      variants={widgetItemVariants}
       className="flex flex-col justify-between gap-3 rounded-[20px] p-4 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:flex-row lg:items-center lg:rounded-[24px]"
     >
       <div>
@@ -102,7 +180,7 @@ function GoalsWidget() {
             strokeWidth="9"
             stroke="var(--hero-ring-track)"
           />
-          <circle
+          <motion.circle
             cx="56"
             cy="56"
             r={RING_RADIUS}
@@ -111,7 +189,9 @@ function GoalsWidget() {
             strokeLinecap="round"
             stroke="var(--hero-ring-fill)"
             strokeDasharray={RING_LENGTH}
-            strokeDashoffset={RING_LENGTH * (1 - GOALS_RATIO)}
+            initial={{ strokeDashoffset: RING_LENGTH }}
+            animate={{ strokeDashoffset: RING_LENGTH * (1 - GOALS_RATIO) }}
+            transition={{ duration: 0.85, delay: 0.3, ease: EASE_SMOOTH }}
             transform="rotate(-90 56 56)"
           />
         </svg>
@@ -119,13 +199,14 @@ function GoalsWidget() {
           {GOALS_PERCENT}%
         </span>
       </div>
-    </article>
+    </motion.article>
   );
 }
 
 function BudgetWidget() {
   return (
-    <article
+    <motion.article
+      variants={widgetItemVariants}
       className={`${CARD} flex flex-col justify-between gap-3 p-4 lg:flex-row lg:items-center`}
     >
       <div>
@@ -143,19 +224,30 @@ function BudgetWidget() {
 
       <div className="flex h-14 items-end gap-1.5" aria-hidden="true">
         {BUDGET_BARS.map((bar, index) => (
-          <div
+          <motion.div
             key={index}
+            initial={{ scaleY: 0 }}
+            animate={{ scaleY: 1 }}
+            transition={{
+              duration: 0.45,
+              delay: 0.35 + index * 0.07,
+              ease: EASE_SMOOTH,
+            }}
+            style={{ transformOrigin: "bottom" }}
             className={`w-3 rounded-full ${bar.height} ${bar.color}`}
           />
         ))}
       </div>
-    </article>
+    </motion.article>
   );
 }
 
 function FactWidget() {
   return (
-    <article className={`${CARD} col-span-2 flex items-center gap-3 p-4 lg:col-span-1`}>
+    <motion.article
+      variants={widgetItemVariants}
+      className={`${CARD} col-span-2 flex items-center gap-3 p-4 lg:col-span-1`}
+    >
       <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pending-bg)] text-[var(--pending-text)]">
         <Lightbulb className="h-5 w-5" aria-hidden="true" />
       </span>
@@ -167,7 +259,7 @@ function FactWidget() {
           Les pieuvres possèdent trois cœurs et du sang bleu.
         </p>
       </div>
-    </article>
+    </motion.article>
   );
 }
 
@@ -210,15 +302,21 @@ function Hero({ initialTheme = "A", onLoginClick }) {
   if (screenIndex < screens.length) {
     const screen = screens[screenIndex];
     return (
-      <section
-        className={`flex h-dvh w-full items-center justify-center ${screen.background}`}
-      >
-        <img
-          className="w-[min(72vw,850px)]"
-          src={screen.logo}
-          alt="RemindMe!"
-        />
-      </section>
+      <MotionConfig reducedMotion="user">
+        <section
+          className={`flex h-dvh w-full items-center justify-center transition-colors duration-300 ${screen.background}`}
+        >
+          <motion.img
+            key={screenIndex}
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.36, ease: EASE_SMOOTH }}
+            className="w-[min(72vw,850px)]"
+            src={screen.logo}
+            alt="RemindMe!"
+          />
+        </section>
+      </MotionConfig>
     );
   }
 
@@ -226,181 +324,222 @@ function Hero({ initialTheme = "A", onLoginClick }) {
   const activeIcon = themeKey === "A" ? iconA : iconB;
 
   return (
-    <section
-      data-theme={themeKey}
-      aria-label="RemindMe"
-      className="righteous-regular min-h-dvh w-full bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-200"
-    >
-      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-5 px-4 py-4 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:justify-between lg:gap-6 lg:px-8">
-        {/* ---------- Barre haute ---------- */}
-        <header className="flex items-center justify-between gap-2">
-          <a href="#top" className="inline-flex shrink-0 items-center">
-            <img
-              src={activeIcon}
-              alt="RemindMe!"
-              className="h-12 w-12 object-contain lg:hidden"
-            />
-          </a>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={scrollToWidgets}
-              className={`hidden h-11 items-center rounded-full px-4 text-[14px] text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--accent-primary)] lg:inline-flex ${FOCUS}`}
-            >
-              Découvrir les widgets
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={`Changer le thème, thème ${themeKey === "A" ? "A" : "B"} actif`}
-              aria-pressed={themeKey === "B"}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] transition-colors duration-150 ${FOCUS}`}
-            >
-              <span className="h-5 w-5 rounded-full bg-[var(--accent-primary)] ring-2 ring-[var(--container-soft)]" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onLoginClick}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3.5 text-[12px] text-[var(--hero-text)] transition-opacity duration-150 hover:opacity-90 lg:h-11 lg:px-5 lg:text-[14px] ${FOCUS}`}
-            >
-              <LogIn className="h-3.5 w-3.5 lg:h-4 lg:w-4" aria-hidden="true" />
-              <span>Connexion</span>
-            </button>
-          </div>
-        </header>
-
-        {/* ---------- Corps ----------
-            Mobile  : texte hero clair -> widgets -> fonctionnalités
-            Desktop : texte + fonctionnalités à gauche, aperçu flottant à droite */}
-        <main className="grid grid-cols-1 gap-5 lg:my-auto lg:grid-cols-12 lg:items-center lg:gap-x-8 lg:gap-y-6">
-          {/* 1. Texte principal */}
-          <div className="flex min-h-[calc(100dvh-76px)] flex-col justify-center gap-4 px-1 py-4 text-[var(--text-primary)] lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:min-h-[520px] lg:-translate-y-10 lg:justify-center lg:gap-5 lg:px-8 lg:py-8">
-            <div className="flex flex-col gap-0">
+    <MotionConfig reducedMotion="user">
+      <section
+        data-theme={themeKey}
+        aria-label="RemindMe"
+        className="righteous-regular min-h-dvh w-full bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300"
+      >
+        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-5 px-4 py-4 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:justify-between lg:gap-6 lg:px-8">
+          {/* ---------- Barre haute ---------- */}
+          <motion.header
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, ease: EASE_SMOOTH }}
+            className="flex items-center justify-between gap-2"
+          >
+            <a href="#top" className="inline-flex shrink-0 items-center">
               <img
-                src={activeLogo}
+                src={activeIcon}
                 alt="RemindMe!"
-                className="mx-auto -mb-2 h-24 w-auto object-contain sm:h-28 lg:mx-0 lg:-mb-2 lg:h-28 lg:self-start"
+                className="h-12 w-12 object-contain lg:hidden"
               />
+            </a>
 
-              <span className="self-center rounded-full border border-[var(--border-color)] bg-[var(--container-high)] px-3.5 py-1 text-[13px] text-[var(--accent-primary)] lg:self-start lg:px-3.5 lg:py-1.5 lg:text-[16px]">
-                Bien plus qu'une to-do list
-              </span>
-            </div>
-
-            <h1 className="text-center text-balance text-[clamp(30px,9vw,40px)] leading-[1.08] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-left lg:text-[56px] lg:leading-[62px]">
-              Pilote tes objectifs, ton budget et ta curiosité.
-            </h1>
-
-            <p className="mx-auto max-w-[64ch] text-center text-pretty text-[clamp(14px,4vw,16px)] leading-[1.45] text-[var(--text-muted)] md:text-[15px] md:leading-[22px] lg:mx-0 lg:text-left lg:text-[17px] lg:leading-[26px]">
-              RemindMe centralise ce que tu veux accomplir, où va ton argent et
-              une dose de culture générale chaque jour. Ajoute tes widgets,
-              ajuste leur taille et construis l'écran qui te ressemble.
-            </p>
-
-            <div className="flex flex-col gap-2 pt-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
-              <button
-                type="button"
-                onClick={onLoginClick}
-                className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-primary)] px-6 text-[14px] text-[var(--hero-text)] transition-opacity duration-150 hover:opacity-90 lg:w-auto ${FOCUS}`}
-              >
-                <span>Se connecter</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={scrollToWidgets}
-                className={`inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] px-6 text-[14px] text-[var(--accent-primary)] transition-colors duration-150 hover:bg-[var(--container-high)] lg:w-auto ${FOCUS}`}
+                className={`hidden h-11 items-center rounded-full px-4 text-[14px] text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--accent-primary)] lg:inline-flex ${FOCUS}`}
               >
                 Découvrir les widgets
               </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={`Changer le thème, thème ${themeKey === "A" ? "A" : "B"} actif`}
+                aria-pressed={themeKey === "B"}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] transition-colors duration-150 ${FOCUS}`}
+              >
+                <span className="h-5 w-5 rounded-full bg-[var(--accent-primary)] ring-2 ring-[var(--container-soft)] transition-colors duration-200" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onLoginClick}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3.5 text-[12px] text-[var(--hero-text)] transition-colors duration-200 hover:opacity-90 lg:h-11 lg:px-5 lg:text-[14px] ${FOCUS}`}
+              >
+                <LogIn className="h-3.5 w-3.5 lg:h-4 lg:w-4" aria-hidden="true" />
+                <span>Connexion</span>
+              </button>
             </div>
-          </div>
+          </motion.header>
 
-          {/* 2. Aperçu desktop des widgets */}
-          <section
-            id="widgets-preview-desktop"
-            aria-label="Aperçu des widgets"
-            className="hidden scroll-mt-4 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:block lg:self-center"
-          >
-            <h2 className="mb-2 text-[19px] leading-[24px] lg:hidden">
-              Tes widgets en un coup d'œil
-            </h2>
+          {/* ---------- Corps ----------
+              Mobile  : texte hero clair -> widgets -> fonctionnalités
+              Desktop : texte + fonctionnalités à gauche, aperçu flottant à droite */}
+          <main className="grid grid-cols-1 gap-5 lg:my-auto lg:grid-cols-12 lg:items-center lg:gap-x-8 lg:gap-y-6">
+            {/* 1. Texte principal : étape par étape (Logo+Badge -> Titre -> Paragraphe -> CTA) */}
+            <motion.div
+              variants={heroContainerVariants}
+              initial="hidden"
+              animate="visible"
+              className="flex min-h-[calc(100dvh-76px)] flex-col justify-center gap-4 px-1 py-4 text-[var(--text-primary)] lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:min-h-[520px] lg:-translate-y-10 lg:justify-center lg:gap-5 lg:px-8 lg:py-8"
+            >
+              <motion.div variants={heroStepVariants} className="flex flex-col gap-0">
+                <img
+                  src={activeLogo}
+                  alt="RemindMe!"
+                  className="mx-auto -mb-2 h-24 w-auto object-contain sm:h-28 lg:mx-0 lg:-mb-2 lg:h-28 lg:self-start"
+                />
 
-            <div className="flex flex-col gap-3 lg:gap-4 lg:rounded-[24px] lg:border lg:border-[var(--border-color)] lg:bg-[var(--container-high)] lg:p-6 lg:[box-shadow:var(--hero-shadow)]">
-              <div className="hidden items-center justify-between lg:flex">
-                <span className="text-[12px] text-[var(--accent-primary)]">
-                  Aperçu en direct
+                <span className="self-center rounded-full border border-[var(--border-color)] bg-[var(--container-high)] px-3.5 py-1 text-[13px] text-[var(--accent-primary)] transition-colors duration-200 lg:self-start lg:px-3.5 lg:py-1.5 lg:text-[16px]">
+                  Bien plus qu'une to-do list
                 </span>
-                <span className="inline-flex items-center gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--container-soft)]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent-secondary)]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent-primary)]" />
-                </span>
+              </motion.div>
+
+              <motion.h1
+                variants={heroStepVariants}
+                className="text-center text-balance text-[clamp(30px,9vw,40px)] leading-[1.08] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-left lg:text-[56px] lg:leading-[62px]"
+              >
+                Pilote tes objectifs, ton budget et ta curiosité.
+              </motion.h1>
+
+              <motion.p
+                variants={heroStepVariants}
+                className="mx-auto max-w-[64ch] text-center text-pretty text-[clamp(14px,4vw,16px)] leading-[1.45] text-[var(--text-muted)] md:text-[15px] md:leading-[22px] lg:mx-0 lg:text-left lg:text-[17px] lg:leading-[26px]"
+              >
+                RemindMe centralise ce que tu veux accomplir, où va ton argent et
+                une dose de culture générale chaque jour. Ajoute tes widgets,
+                ajuste leur taille et construis l'écran qui te ressemble.
+              </motion.p>
+
+              <motion.div
+                variants={heroStepVariants}
+                className="flex flex-col gap-2 pt-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3"
+              >
+                <button
+                  type="button"
+                  onClick={onLoginClick}
+                  className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-primary)] px-6 text-[14px] text-[var(--hero-text)] transition-all duration-150 hover:opacity-90 active:scale-[0.98] lg:w-auto ${FOCUS}`}
+                >
+                  <span>Se connecter</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={scrollToWidgets}
+                  className={`inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] px-6 text-[14px] text-[var(--accent-primary)] transition-all duration-150 hover:bg-[var(--container-high)] active:scale-[0.98] lg:w-auto ${FOCUS}`}
+                >
+                  Découvrir les widgets
+                </button>
+              </motion.div>
+            </motion.div>
+
+            {/* 2. Aperçu desktop des widgets */}
+            <motion.section
+              id="widgets-preview-desktop"
+              aria-label="Aperçu des widgets"
+              variants={widgetGroupVariants}
+              initial="hidden"
+              animate="visible"
+              className="hidden scroll-mt-4 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:block lg:self-center"
+            >
+              <h2 className="mb-2 text-[19px] leading-[24px] lg:hidden">
+                Tes widgets en un coup d'œil
+              </h2>
+
+              <div className="flex flex-col gap-3 lg:gap-4 lg:rounded-[24px] lg:border lg:border-[var(--border-color)] lg:bg-[var(--container-high)] lg:p-6 lg:[box-shadow:var(--hero-shadow)]">
+                <div className="hidden items-center justify-between lg:flex">
+                  <span className="text-[12px] text-[var(--accent-primary)]">
+                    Aperçu en direct
+                  </span>
+                  <span className="inline-flex items-center gap-1.5" aria-hidden="true">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--container-soft)]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent-secondary)]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent-primary)]" />
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-4">
+                  <GoalsWidget />
+                  <BudgetWidget />
+                  <FactWidget />
+                </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-4">
-                <GoalsWidget />
-                <BudgetWidget />
-                <FactWidget />
-              </div>
-            </div>
-          </section>
-        </main>
-      </div>
-
-      {/* Écran mobile dédié pour l'aperçu des widgets */}
-      <section
-        id="widgets-preview-mobile"
-        aria-label="Aperçu des widgets"
-        className="flex flex-col gap-3 lg:hidden"
-      >
-        <h2 className="text-[19px] leading-[24px]">
-          Tes widgets en un coup d'œil
-        </h2>
-
-        <div className="flex flex-col gap-3 rounded-[24px] border border-[var(--border-color)] bg-[var(--container-high)] p-6 [box-shadow:var(--hero-shadow)]">
-          <GoalsWidget />
-          <BudgetWidget />
-          <FactWidget />
+            </motion.section>
+          </main>
         </div>
-      </section>
 
-      <section
-        aria-label="Fonctionnalités clés"
-        className="flex min-h-dvh items-center bg-[var(--page-bg)] px-4 py-16 md:px-6 lg:px-8"
-      >
-        <div className="mx-auto w-full max-w-[1280px]">
-          <h2 className="mb-6 text-[26px] leading-[32px] md:text-[34px] md:leading-[40px] lg:mb-8 lg:text-[42px] lg:leading-[48px]">
-            Tout ce qu'il te faut au quotidien
+        {/* Écran mobile dédié pour l'aperçu des widgets */}
+        <motion.section
+          id="widgets-preview-mobile"
+          aria-label="Aperçu des widgets"
+          variants={widgetGroupVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          className="flex flex-col gap-3 lg:hidden"
+        >
+          <h2 className="text-[19px] leading-[24px]">
+            Tes widgets en un coup d'œil
           </h2>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
-            {FEATURES.map(({ Icon, title, text }) => (
-              <article
-                key={title}
-                className={`${CARD} flex min-h-[170px] flex-col gap-3 p-5 lg:min-h-[220px] lg:gap-4 lg:p-6`}
-              >
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--container-high)] text-[var(--accent-primary)] lg:h-12 lg:w-12">
-                  <Icon className="h-5 w-5 lg:h-6 lg:w-6" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-[16px] leading-[22px] lg:text-[20px] lg:leading-[26px]">
-                    {title}
-                  </h3>
-                  <p className="mt-1 text-[13px] leading-[19px] text-[var(--text-muted)] lg:text-[15px] lg:leading-[22px]">
-                    {text}
-                  </p>
-                </div>
-              </article>
-            ))}
+          <div className="flex flex-col gap-3 rounded-[24px] border border-[var(--border-color)] bg-[var(--container-high)] p-6 [box-shadow:var(--hero-shadow)]">
+            <GoalsWidget />
+            <BudgetWidget />
+            <FactWidget />
           </div>
-        </div>
+        </motion.section>
+
+        <section
+          aria-label="Fonctionnalités clés"
+          className="flex min-h-dvh items-center bg-[var(--page-bg)] px-4 py-16 md:px-6 lg:px-8"
+        >
+          <div className="mx-auto w-full max-w-[1280px]">
+            <motion.h2
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.45, ease: EASE_SMOOTH }}
+              className="mb-6 text-[26px] leading-[32px] md:text-[34px] md:leading-[40px] lg:mb-8 lg:text-[42px] lg:leading-[48px]"
+            >
+              Tout ce qu'il te faut au quotidien
+            </motion.h2>
+
+            <motion.div
+              variants={featureGridVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5"
+            >
+              {FEATURES.map(({ Icon, title, text }) => (
+                <motion.article
+                  key={title}
+                  variants={featureCardVariants}
+                  className={`${CARD} flex min-h-[170px] flex-col gap-3 p-5 lg:min-h-[220px] lg:gap-4 lg:p-6`}
+                >
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--container-high)] text-[var(--accent-primary)] lg:h-12 lg:w-12">
+                    <Icon className="h-5 w-5 lg:h-6 lg:w-6" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="text-[16px] leading-[22px] lg:text-[20px] lg:leading-[26px]">
+                      {title}
+                    </h3>
+                    <p className="mt-1 text-[13px] leading-[19px] text-[var(--text-muted)] lg:text-[15px] lg:leading-[22px]">
+                      {text}
+                    </p>
+                  </div>
+                </motion.article>
+              ))}
+            </motion.div>
+          </div>
+        </section>
       </section>
-    </section>
+    </MotionConfig>
   );
 }
 
