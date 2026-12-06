@@ -12,6 +12,8 @@ import logoA from "../assets/remindme-logo-A.svg";
 import logoB from "../assets/remindme-logo-B.svg";
 import logoADark from "../assets/remindme-logo-A-dark.svg";
 import logoBDark from "../assets/remindme-logo-B-dark.svg";
+import iconA from "../assets/remindme-icon-A.svg";
+import iconB from "../assets/remindme-icon-B.svg";
 
 /* ------------------------------------------------------------------ */
 /*  INTRO (inchangée) : défilé des 4 logos                             */
@@ -221,6 +223,7 @@ function Hero({ initialTheme = "A", onLoginClick }) {
 
   const activeLogo = themeKey === "A" ? logoA : logoB;
   const activeDarkLogo = themeKey === "A" ? logoADark : logoBDark;
+  const activeIcon = themeKey === "A" ? iconA : iconB;
 
   return (
     <section
@@ -235,12 +238,12 @@ function Hero({ initialTheme = "A", onLoginClick }) {
             <img
               src={activeIcon}
               alt="RemindMe!"
-              className="h-8 w-8 object-contain sm:hidden"
+              className="h-8 w-8 object-contain lg:hidden"
             />
             <img
               src={activeLogo}
               alt="RemindMe!"
-              className="hidden h-12 w-auto object-contain sm:block md:h-14 lg:h-16"
+              className="hidden h-12 w-auto object-contain md:h-14 lg:block lg:h-16"
             />
           </a>
 
@@ -279,7 +282,7 @@ function Hero({ initialTheme = "A", onLoginClick }) {
             Desktop : texte + fonctionnalités à gauche, aperçu flottant à droite */}
         <main className="grid grid-cols-1 gap-5 lg:my-auto lg:grid-cols-12 lg:items-center lg:gap-x-8 lg:gap-y-6">
           {/* 1. Texte principal */}
-          <div className="relative flex flex-col gap-3.5 overflow-hidden rounded-[24px] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:min-h-[520px] lg:justify-center lg:gap-5 lg:overflow-visible lg:rounded-none lg:p-8 lg:text-[var(--text-primary)] lg:[background:none] lg:[box-shadow:none]">
+          <div className="relative flex min-h-[calc(100dvh-76px)] flex-col justify-center gap-4 overflow-hidden rounded-[24px] p-5 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:min-h-[520px] lg:justify-center lg:gap-5 lg:overflow-visible lg:rounded-none lg:p-8 lg:text-[var(--text-primary)] lg:[background:none] lg:[box-shadow:none]">
             <div
               className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full lg:hidden"
               style={{
@@ -289,15 +292,21 @@ function Hero({ initialTheme = "A", onLoginClick }) {
               aria-hidden="true"
             />
 
+            <img
+              src={activeDarkLogo}
+              alt="RemindMe!"
+              className="relative h-9 w-auto self-start object-contain lg:hidden"
+            />
+
             <span className="relative self-start rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[12px] text-[var(--hero-badge-text)] lg:border lg:border-[var(--border-color)] lg:bg-[var(--container-high)] lg:px-3.5 lg:py-1.5 lg:text-[var(--accent-primary)]">
               Bien plus qu'une to-do list
             </span>
 
-            <h1 className="relative text-balance text-[28px] leading-[34px] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-[56px] lg:leading-[62px]">
+            <h1 className="relative text-balance text-[clamp(30px,9vw,40px)] leading-[1.08] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-[56px] lg:leading-[62px]">
               Pilote tes objectifs, ton budget et ta curiosité.
             </h1>
 
-            <p className="relative max-w-[64ch] text-pretty text-[14px] leading-[21px] text-[var(--hero-muted)] md:text-[15px] md:leading-[22px] lg:text-[17px] lg:leading-[26px] lg:text-[var(--text-muted)]">
+            <p className="relative max-w-[64ch] text-pretty text-[clamp(14px,4vw,16px)] leading-[1.45] text-[var(--hero-muted)] md:text-[15px] md:leading-[22px] lg:text-[17px] lg:leading-[26px] lg:text-[var(--text-muted)]">
               RemindMe centralise ce que tu veux accomplir, où va ton argent et
               une dose de culture générale chaque jour. Ajoute tes widgets,
               ajuste leur taille et construis l'écran qui te ressemble.
@@ -323,11 +332,11 @@ function Hero({ initialTheme = "A", onLoginClick }) {
             </div>
           </div>
 
-          {/* 2. Aperçu des widgets */}
+          {/* 2. Aperçu desktop des widgets */}
           <section
-            id="widgets-preview"
+            id="widgets-preview-desktop"
             aria-label="Aperçu des widgets"
-            className="scroll-mt-4 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-center"
+            className="hidden scroll-mt-4 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:block lg:self-center"
           >
             <h2 className="mb-2 text-[19px] leading-[24px] lg:hidden">
               Tes widgets en un coup d'œil
@@ -354,6 +363,23 @@ function Hero({ initialTheme = "A", onLoginClick }) {
           </section>
         </main>
       </div>
+
+      {/* Écran mobile dédié pour l'aperçu des widgets */}
+      <section
+        id="widgets-preview-mobile"
+        aria-label="Aperçu des widgets"
+        className="flex flex-col gap-3 lg:hidden"
+      >
+        <h2 className="text-[19px] leading-[24px]">
+          Tes widgets en un coup d'œil
+        </h2>
+
+        <div className="flex flex-col gap-3 rounded-[24px] border border-[var(--border-color)] bg-[var(--container-high)] p-6 [box-shadow:var(--hero-shadow)]">
+          <GoalsWidget />
+          <BudgetWidget />
+          <FactWidget />
+        </div>
+      </section>
 
       <section
         aria-label="Fonctionnalités clés"
