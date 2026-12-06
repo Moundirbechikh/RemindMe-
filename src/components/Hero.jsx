@@ -16,12 +16,13 @@ import iconA from "../assets/remindme-icon-A.svg";
 import iconB from "../assets/remindme-icon-B.svg";
 
 /* ------------------------------------------------------------------ */
-/*  INTRO (inchangée) : défilé des 4 logos                             */
+/*  INTRO : défilé des 4 logos                                         */
 /* ------------------------------------------------------------------ */
 const screens = [
   { logo: logoA, background: "bg-white" },
   { logo: logoB, background: "bg-white" },
   { logo: logoADark, background: "bg-[#101C32]" },
+  { logo: logoBDark, background: "bg-[#190019]" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -222,7 +223,6 @@ function Hero({ initialTheme = "A", onLoginClick }) {
   }
 
   const activeLogo = themeKey === "A" ? logoA : logoB;
-  const activeDarkLogo = themeKey === "A" ? logoADark : logoBDark;
   const activeIcon = themeKey === "A" ? iconA : iconB;
 
   return (
@@ -273,56 +273,38 @@ function Hero({ initialTheme = "A", onLoginClick }) {
         </header>
 
         {/* ---------- Corps ----------
-            Mobile  : texte hero (carte dégradée) -> widgets -> fonctionnalités
+            Mobile  : texte hero clair -> widgets -> fonctionnalités
             Desktop : texte + fonctionnalités à gauche, aperçu flottant à droite */}
         <main className="grid grid-cols-1 gap-5 lg:my-auto lg:grid-cols-12 lg:items-center lg:gap-x-8 lg:gap-y-6">
           {/* 1. Texte principal */}
-          <div className="relative flex min-h-[calc(100dvh-76px)] flex-col justify-center gap-4 overflow-hidden rounded-[24px] p-5 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:min-h-[520px] lg:-translate-y-10 lg:justify-center lg:gap-5 lg:overflow-visible lg:rounded-none lg:p-8 lg:text-[var(--text-primary)] lg:[background:none] lg:[box-shadow:none]">
-            <div
-              className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full lg:hidden"
-              style={{
-                background:
-                  "radial-gradient(circle, var(--hero-glow) 0%, transparent 70%)",
-              }}
-              aria-hidden="true"
-            />
-
-            <img
-              src={activeDarkLogo}
-              alt="RemindMe!"
-              className="relative h-12 w-auto self-start object-contain lg:hidden"
-            />
-
-            <span className="relative self-start rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[12px] text-[var(--hero-badge-text)] lg:hidden">
-              Bien plus qu'une to-do list
-            </span>
-
-            <div className="relative hidden flex-col gap-0 lg:flex">
+          <div className="flex min-h-[calc(100dvh-76px)] flex-col justify-center gap-4 px-1 py-4 text-[var(--text-primary)] lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:min-h-[520px] lg:-translate-y-10 lg:justify-center lg:gap-5 lg:px-8 lg:py-8">
+            <div className="flex flex-col gap-0">
               <img
                 src={activeLogo}
                 alt="RemindMe!"
-                className="h-28 w-auto self-start object-contain"
+                className="mx-auto -mb-2 h-24 w-auto object-contain sm:h-28 lg:mx-0 lg:-mb-2 lg:h-28 lg:self-start"
               />
-              <span className="relative self-start rounded-full border border-[var(--border-color)] bg-[var(--container-high)] px-3.5 py-1.5 text-[16px] text-[var(--accent-primary)]">
+
+              <span className="self-center rounded-full border border-[var(--border-color)] bg-[var(--container-high)] px-3.5 py-1 text-[13px] text-[var(--accent-primary)] lg:self-start lg:px-3.5 lg:py-1.5 lg:text-[16px]">
                 Bien plus qu'une to-do list
               </span>
             </div>
 
-            <h1 className="relative text-balance text-[clamp(30px,9vw,40px)] leading-[1.08] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-[56px] lg:leading-[62px]">
+            <h1 className="text-center text-balance text-[clamp(30px,9vw,40px)] leading-[1.08] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-left lg:text-[56px] lg:leading-[62px]">
               Pilote tes objectifs, ton budget et ta curiosité.
             </h1>
 
-            <p className="relative max-w-[64ch] text-pretty text-[clamp(14px,4vw,16px)] leading-[1.45] text-[var(--hero-muted)] md:text-[15px] md:leading-[22px] lg:text-[17px] lg:leading-[26px] lg:text-[var(--text-muted)]">
+            <p className="mx-auto max-w-[64ch] text-center text-pretty text-[clamp(14px,4vw,16px)] leading-[1.45] text-[var(--text-muted)] md:text-[15px] md:leading-[22px] lg:mx-0 lg:text-left lg:text-[17px] lg:leading-[26px]">
               RemindMe centralise ce que tu veux accomplir, où va ton argent et
               une dose de culture générale chaque jour. Ajoute tes widgets,
               ajuste leur taille et construis l'écran qui te ressemble.
             </p>
 
-            <div className="relative flex flex-col gap-2 pt-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
+            <div className="flex flex-col gap-2 pt-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
               <button
                 type="button"
                 onClick={onLoginClick}
-                className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--hero-text)] px-6 text-[14px] text-[var(--accent-primary)] transition-opacity duration-150 hover:opacity-90 lg:w-auto lg:bg-[var(--accent-primary)] lg:text-[var(--hero-text)] ${FOCUS}`}
+                className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-primary)] px-6 text-[14px] text-[var(--hero-text)] transition-opacity duration-150 hover:opacity-90 lg:w-auto ${FOCUS}`}
               >
                 <span>Se connecter</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -331,7 +313,7 @@ function Hero({ initialTheme = "A", onLoginClick }) {
               <button
                 type="button"
                 onClick={scrollToWidgets}
-                className={`inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-[var(--hero-muted)]/40 px-6 text-[14px] text-[var(--hero-text)] transition-colors duration-150 hover:bg-[var(--hero-badge-bg)] lg:w-auto lg:border-[var(--border-color)] lg:bg-[var(--card-bg,#FFFFFF)] lg:text-[var(--accent-primary)] lg:hover:bg-[var(--container-high)] ${FOCUS}`}
+                className={`inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] px-6 text-[14px] text-[var(--accent-primary)] transition-colors duration-150 hover:bg-[var(--container-high)] lg:w-auto ${FOCUS}`}
               >
                 Découvrir les widgets
               </button>
