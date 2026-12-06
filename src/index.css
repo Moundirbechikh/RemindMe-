@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+/* =========================================
+   COMMUNS AUX DEUX THÈMES
+   ========================================= */
+:root {
+
+
+  --card-bg: #FFFFFF;
+  --success-text: #1B6E4B;
+  --success-bg: #D6F5E6;
+  --alert-red: #BA1A1A;
+}
+
+.righteous-regular {
+  font-family: "Righteous", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+/* =========================================
+   THÈME A — HOMME
+   ========================================= */
+[data-theme="A"] {
+  --page-bg: #F6FAFD;
+  --text-primary: #101C32;
+  --text-secondary: #4A7FA7;
+  --text-muted: #535E78;
+
+  --accent-primary: #1A3D63;
+  --accent-secondary: #4A7FA7;
+  --container-soft: #B3CFE5;
+  --container-high: #E6F2FF;
+  --border-color: #D8E2FF;
+
+  --hero-bg: linear-gradient(135deg, #101C32 0%, #1A3D63 62%, #27486F 100%);
+  --hero-text: #FFFFFF;
+  --hero-muted: #B3CFE5;
+  --hero-badge-bg: rgba(179, 207, 229, 0.18);
+  --hero-badge-text: #F6FAFD;
+  --hero-ring-track: rgba(179, 207, 229, 0.22);
+  --hero-ring-fill: #B3CFE5;
+  --hero-glow: rgba(179, 207, 229, 0.18);
+  --hero-shadow: 0 16px 32px -12px rgba(16, 28, 50, 0.35);
+  --card-shadow: 0 8px 24px -8px rgba(16, 28, 50, 0.08);
+
+  --tab-list-bg: #FFFFFF;
+  --tab-active-bg: #1A3D63;
+  --tab-active-text: #FFFFFF;
+  --tab-inactive-text: #535E78;
+
+  --bar-track: #EDF0FF;
+  --bar-default: #B3CFE5;
+  --bar-active: #1A3D63;
+
+  --pending-bg: #D3E4FF;
+  --pending-text: #001C38;
+  --focus-ring: #4A7FA7;
+}
+
+/* =========================================
+   THÈME B — FEMME
+   ========================================= */
+[data-theme="B"] {
+  --page-bg: #FBE4D8;
+  --text-primary: #190019;
+  --text-secondary: #522B5B;
+  --text-muted: #865F6C;
+
+  --accent-primary: #522B5B;
+  --accent-secondary: #865F6C;
+  --container-soft: #DFB6B2;
+  --container-high: rgba(223, 182, 178, 0.38);
+  --border-color: rgba(223, 182, 178, 0.65);
+
+  --hero-bg: linear-gradient(135deg, #190019 0%, #2B124C 54%, #522B5B 100%);
+  --hero-text: #FBE4D8;
+  --hero-muted: #DFB6B2;
+  --hero-badge-bg: rgba(223, 182, 178, 0.18);
+  --hero-badge-text: #FBE4D8;
+  --hero-ring-track: rgba(223, 182, 178, 0.24);
+  --hero-ring-fill: #DFB6B2;
+  --hero-glow: rgba(223, 182, 178, 0.22);
+  --hero-shadow: 0 16px 32px -12px rgba(25, 0, 25, 0.38);
+  --card-shadow: 0 8px 24px -8px rgba(25, 0, 25, 0.09);
+
+  --tab-list-bg: rgba(223, 182, 178, 0.45);
+  --tab-active-bg: #522B5B;
+  --tab-active-text: #FBE4D8;
+  --tab-inactive-text: #2B124C;
+
+  --bar-track: #FBE4D8;
+  --bar-default: #DFB6B2;
+  --bar-active: #522B5B;
+
+  --pending-bg: rgba(223, 182, 178, 0.6);
+  --pending-text: #2B124C;
+  --focus-ring: #522B5B;
+}
