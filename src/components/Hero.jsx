@@ -238,12 +238,7 @@ function Hero({ initialTheme = "A", onLoginClick }) {
             <img
               src={activeIcon}
               alt="RemindMe!"
-              className="h-8 w-8 object-contain lg:hidden"
-            />
-            <img
-              src={activeLogo}
-              alt="RemindMe!"
-              className="hidden h-12 w-auto object-contain md:h-14 lg:block lg:h-16"
+              className="h-12 w-12 object-contain lg:hidden"
             />
           </a>
 
@@ -282,7 +277,7 @@ function Hero({ initialTheme = "A", onLoginClick }) {
             Desktop : texte + fonctionnalités à gauche, aperçu flottant à droite */}
         <main className="grid grid-cols-1 gap-5 lg:my-auto lg:grid-cols-12 lg:items-center lg:gap-x-8 lg:gap-y-6">
           {/* 1. Texte principal */}
-          <div className="relative flex min-h-[calc(100dvh-76px)] flex-col justify-center gap-4 overflow-hidden rounded-[24px] p-5 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:min-h-[520px] lg:justify-center lg:gap-5 lg:overflow-visible lg:rounded-none lg:p-8 lg:text-[var(--text-primary)] lg:[background:none] lg:[box-shadow:none]">
+          <div className="relative flex min-h-[calc(100dvh-76px)] flex-col justify-center gap-4 overflow-hidden rounded-[24px] p-5 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:min-h-[520px] lg:-translate-y-10 lg:justify-center lg:gap-5 lg:overflow-visible lg:rounded-none lg:p-8 lg:text-[var(--text-primary)] lg:[background:none] lg:[box-shadow:none]">
             <div
               className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full lg:hidden"
               style={{
@@ -295,12 +290,23 @@ function Hero({ initialTheme = "A", onLoginClick }) {
             <img
               src={activeDarkLogo}
               alt="RemindMe!"
-              className="relative h-9 w-auto self-start object-contain lg:hidden"
+              className="relative h-12 w-auto self-start object-contain lg:hidden"
             />
 
-            <span className="relative self-start rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[12px] text-[var(--hero-badge-text)] lg:border lg:border-[var(--border-color)] lg:bg-[var(--container-high)] lg:px-3.5 lg:py-1.5 lg:text-[var(--accent-primary)]">
+            <span className="relative self-start rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[12px] text-[var(--hero-badge-text)] lg:hidden">
               Bien plus qu'une to-do list
             </span>
+
+            <div className="relative hidden flex-col gap-0 lg:flex">
+              <img
+                src={activeLogo}
+                alt="RemindMe!"
+                className="h-28 w-auto self-start object-contain"
+              />
+              <span className="relative self-start rounded-full border border-[var(--border-color)] bg-[var(--container-high)] px-3.5 py-1.5 text-[16px] text-[var(--accent-primary)]">
+                Bien plus qu'une to-do list
+              </span>
+            </div>
 
             <h1 className="relative text-balance text-[clamp(30px,9vw,40px)] leading-[1.08] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-[56px] lg:leading-[62px]">
               Pilote tes objectifs, ton budget et ta curiosité.
