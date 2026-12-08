@@ -521,7 +521,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
           {/* ===== Colonne gauche ===== */}
           <div className="min-w-0 lg:col-span-7 lg:col-start-1">
             {/* --- PAGE 1 --- */}
-            <div className="flex min-h-[calc(100dvh-116px)] flex-col justify-center pb-8 pt-1 lg:grid lg:min-h-[max(calc(100dvh_-_116px),560px)] lg:items-center lg:pb-0 lg:pt-0">
+            <div className="flex min-h-[calc(100dvh-116px)] flex-col justify-center pb-8 pt-16 lg:grid lg:min-h-[max(calc(100dvh_-_116px),560px)] lg:items-center lg:pb-0 lg:pt-0">
               <motion.div
                 variants={heroContainerVariants}
                 initial="hidden"
