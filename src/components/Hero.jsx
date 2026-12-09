@@ -174,49 +174,54 @@ function GoalsWidget() {
   return (
     <motion.article
       variants={widgetItemVariants}
-      className="flex min-w-0 flex-col justify-between gap-3 rounded-[20px] p-4 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:min-h-[150px] lg:flex-row lg:items-center lg:justify-between lg:rounded-[24px] lg:px-5"
+      className="flex h-full min-w-0 flex-col justify-between gap-4 rounded-[20px] p-4 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:min-h-[220px] lg:rounded-[24px] lg:p-5"
     >
-      <div className="min-w-0">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--hero-badge-bg)] px-2.5 py-0.5 text-[12px] text-[var(--hero-badge-text)]">
-          <Target className="h-3 w-3" aria-hidden="true" />
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--hero-badge-bg)] px-2.5 py-0.5 text-[13px] text-[var(--hero-badge-text)]">
+          <Target className="h-5 w-5" aria-hidden="true" />
           Objectifs
         </span>
-        <p className="mt-2 text-[22px] leading-[28px] tabular-nums lg:text-[28px] lg:leading-[34px]">
-          {GOALS_DONE}/{GOALS_TOTAL} faits
-        </p>
-        <p className="text-[13px] leading-[18px] text-[var(--hero-muted)]">
-          Progression du jour
-        </p>
       </div>
 
-      <div className="relative flex h-16 w-16 shrink-0 items-center justify-center lg:h-20 lg:w-20">
-        <svg className="h-full w-full" viewBox="0 0 112 112" aria-hidden="true">
-          <circle
-            cx="56"
-            cy="56"
-            r={RING_RADIUS}
-            fill="none"
-            strokeWidth="9"
-            stroke="var(--hero-ring-track)"
-          />
-          <motion.circle
-            cx="56"
-            cy="56"
-            r={RING_RADIUS}
-            fill="none"
-            strokeWidth="9"
-            strokeLinecap="round"
-            stroke="var(--hero-ring-fill)"
-            strokeDasharray={RING_LENGTH}
-            initial={{ strokeDashoffset: RING_LENGTH }}
-            animate={{ strokeDashoffset: RING_LENGTH * (1 - GOALS_RATIO) }}
-            transition={{ duration: 0.85, delay: 0.3, ease: EASE_SMOOTH }}
-            transform="rotate(-90 56 56)"
-          />
-        </svg>
-        <span className="absolute text-[14px] tabular-nums lg:text-[16px]">
-          {GOALS_PERCENT}%
-        </span>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+        <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
+          <svg className="h-full w-full" viewBox="0 0 112 112" aria-hidden="true">
+            <circle
+              cx="56"
+              cy="56"
+              r={RING_RADIUS}
+              fill="none"
+              strokeWidth="9"
+              stroke="var(--hero-ring-track)"
+            />
+            <motion.circle
+              cx="56"
+              cy="56"
+              r={RING_RADIUS}
+              fill="none"
+              strokeWidth="9"
+              strokeLinecap="round"
+              stroke="var(--hero-ring-fill)"
+              strokeDasharray={RING_LENGTH}
+              initial={{ strokeDashoffset: RING_LENGTH }}
+              animate={{ strokeDashoffset: RING_LENGTH * (1 - GOALS_RATIO) }}
+              transition={{ duration: 0.85, delay: 0.3, ease: EASE_SMOOTH }}
+              transform="rotate(-90 56 56)"
+            />
+          </svg>
+          <span className="absolute text-[16px] tabular-nums">
+            {GOALS_PERCENT}%
+          </span>
+        </div>
+
+        <div className="min-w-0">
+          <p className="text-[22px] leading-[28px] tabular-nums lg:text-[24px] lg:leading-[30px]">
+            {GOALS_DONE}/{GOALS_TOTAL} faits
+          </p>
+          <p className="mt-0.5 text-[12px] leading-[17px] text-[var(--hero-muted)]">
+            Progression du jour
+          </p>
+        </div>
       </div>
     </motion.article>
   );
@@ -265,16 +270,16 @@ function FactWidget() {
   return (
     <motion.article
       variants={widgetItemVariants}
-      className={`${CARD} col-span-2 flex items-center gap-3 p-4 lg:min-h-[92px] lg:col-span-1 lg:p-5`}
+      className={`${CARD} col-span-2 flex h-full items-center gap-3 p-4 lg:col-span-1 lg:min-h-[220px] lg:flex-col lg:items-start lg:justify-between lg:rounded-[24px] lg:p-5`}
     >
       <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pending-bg)] text-[var(--pending-text)]">
-        <Lightbulb className="h-5 w-5" aria-hidden="true" />
+        <Lightbulb className="h-6 w-6" aria-hidden="true" />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 lg:flex-none">
         <p className="text-[12px] text-[var(--accent-primary)]">
           Le saviez-vous ? · Science
         </p>
-        <p className="text-[14px] leading-[20px]">
+        <p className="mt-1.5 text-[14px] leading-[21px]">
           Les pieuvres possèdent trois cœurs et du sang bleu.
         </p>
       </div>
@@ -489,7 +494,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
       aria-label="RemindMe"
       className="righteous-regular min-h-dvh w-full max-w-[100vw] overflow-x-clip bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300"
     >
-      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-3 px-4 py-3 pb-8 md:max-w-[760px] md:px-6 md:py-5 lg:max-w-[1280px] lg:gap-6 lg:px-6 lg:pb-0">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-2.5 px-4 py-3 pb-6 md:max-w-[760px] md:px-6 md:py-5 lg:max-w-[1280px] lg:gap-6 lg:px-6 lg:pb-0">
         {/* ---------- Barre haute ---------- */}
         <motion.header
           initial={{ opacity: 0, y: -12 }}
@@ -536,16 +541,16 @@ function HeroBody({ initialTheme, onLoginClick }) {
         </motion.header>
 
         {/* ---------- Corps ---------- */}
-        <main className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-x-6">
+        <main className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-5">
           {/* ===== Colonne gauche ===== */}
           <div className="min-w-0 lg:col-span-7 lg:col-start-1">
             {/* --- PAGE 1 --- */}
-            <div className="flex min-h-[calc(100dvh-96px)] flex-col items-center justify-center py-6 lg:grid lg:min-h-[max(calc(100dvh_-_116px),580px)] lg:items-center lg:py-0">
+            <div className="flex min-h-[calc(100dvh-64px)] flex-col items-center justify-center py-4 lg:grid lg:min-h-[max(calc(100dvh_-_116px),580px)] lg:items-center lg:py-0">
               <motion.div
                 variants={heroContainerVariants}
                 initial="hidden"
                 animate="visible"
-                className="flex w-full min-w-0 flex-col items-center justify-center gap-3.5 px-1 text-center text-[var(--text-primary)] lg:-translate-y-10 lg:gap-4 lg:pr-12"
+                className="flex w-full min-w-0 flex-col items-center justify-center gap-3 px-1 text-center text-[var(--text-primary)] lg:-translate-y-10 lg:gap-4 lg:pr-12"
               >
                 <motion.div
                   variants={heroStepVariants}
@@ -705,10 +710,16 @@ function HeroBody({ initialTheme, onLoginClick }) {
                           : "translate-y-0 opacity-100"
                       }`}
                     >
-                      <div className="grid grid-cols-1 gap-4">
-                        <GoalsWidget />
+                      <div className="flex flex-col gap-4">
+                        <div className="grid grid-cols-12 items-stretch gap-3">
+                          <div className="col-span-7">
+                            <GoalsWidget />
+                          </div>
+                          <div className="col-span-5">
+                            <FactWidget />
+                          </div>
+                        </div>
                         <BudgetWidget />
-                        <FactWidget />
                       </div>
                     </div>
 
@@ -737,7 +748,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
             initial="hidden"
             whileInView="visible"
             viewport={VIEWPORT_MOBILE}
-            className="flex min-h-dvh min-w-0 scroll-mt-4 flex-col justify-center gap-4 py-6 lg:hidden"
+            className="mb-4 flex min-w-0 scroll-mt-4 flex-col gap-3 border-t border-[var(--border-color)]/70 pt-6 lg:hidden"
           >
             <SectionIntro
               title="Tes widgets en un coup d'œil"
@@ -745,7 +756,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
             />
 
             <div className="-mr-4 min-w-0">
-              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
                   <MobileGoalsCard />
                 </div>
@@ -761,7 +772,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
 
           <section
             aria-label="Fonctionnalités clés"
-            className="flex min-w-0 flex-col gap-7 pb-12 pt-8 lg:hidden"
+            className="mt-6 flex min-w-0 flex-col gap-4 border-t border-[var(--border-color)]/70 pb-8 pt-8 lg:hidden"
           >
             <motion.div
               variants={heroContainerVariants}
@@ -781,7 +792,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
                 initial="hidden"
                 whileInView="visible"
                 viewport={VIEWPORT_MOBILE}
-                className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 <motion.div variants={featureCardVariants} className="w-[82vw] max-w-[340px] shrink-0 snap-start">
                   <MobileAlertCard />
