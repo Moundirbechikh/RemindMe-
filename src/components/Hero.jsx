@@ -41,21 +41,25 @@ const FEATURES = [
     Icon: Target,
     title: "Objectifs centralisés",
     text: "Suis tes habitudes et tâches au même endroit.",
+    mobileText: "Habitudes et tâches réunies.",
   },
   {
     Icon: Wallet,
     title: "Suivi d'argent clair",
     text: "Visualise tes entrées, sorties et ton solde.",
+    mobileText: "Entrées, sorties et solde.",
   },
   {
     Icon: LayoutGrid,
     title: "Dashboard 100 % modulable",
     text: "Redimensionne et agence tes widgets librement.",
+    mobileText: "Taille et place des widgets libres.",
   },
   {
     Icon: Lightbulb,
     title: "1 info par jour",
     text: "Une anecdote simple et captivante chaque matin.",
+    mobileText: "Une info rapide chaque matin.",
   },
 ];
 
@@ -332,25 +336,35 @@ function AlertsExplanationPanel({ active = true }) {
 
 /* ------------------------------------------------------------------ */
 /*  Page 2 : titre + cards                                             */
-/*  Mêmes dimensions de police que le hero (page 1) sur mobile & desktop */
 /* ------------------------------------------------------------------ */
 const SECTION_TITLE =
-  "min-w-0 text-center text-balance text-[clamp(30px,9vw,40px)] leading-[1.08] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-left lg:text-[56px] lg:leading-[62px]";
+  "min-w-0 text-center text-balance text-[clamp(28px,8.5vw,38px)] leading-[1.08] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-center lg:text-[56px] lg:leading-[62px]";
 
 const SECTION_TEXT =
-  "mx-auto min-w-0 max-w-[64ch] text-center text-pretty text-[clamp(14px,4vw,16px)] leading-[1.45] text-[var(--text-muted)] md:text-[15px] md:leading-[22px] lg:mx-0 lg:text-left lg:text-[17px] lg:leading-[26px]";
+  "mx-auto min-w-0 max-w-[64ch] text-center text-pretty text-[clamp(14px,3.8vw,15px)] leading-[1.45] text-[var(--text-muted)] md:text-[15px] md:leading-[22px] lg:text-center lg:text-[17px] lg:leading-[26px]";
 
-function SectionIntro({ title, text, as = "h2" }) {
+function SectionIntro({ title, desktopText, mobileText, as = "h2" }) {
   const HeadingTag = as === "h1" ? motion.h1 : motion.h2;
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+    <div className="flex min-w-0 flex-col items-center gap-3.5 lg:gap-5">
       <HeadingTag variants={heroStepVariants} className={SECTION_TITLE}>
         {title}
       </HeadingTag>
-      {text ? (
-        <motion.p variants={heroStepVariants} className={SECTION_TEXT}>
-          {text}
+      {desktopText ? (
+        <motion.p
+          variants={heroStepVariants}
+          className={`${SECTION_TEXT} hidden lg:block`}
+        >
+          {desktopText}
+        </motion.p>
+      ) : null}
+      {mobileText ? (
+        <motion.p
+          variants={heroStepVariants}
+          className={`${SECTION_TEXT} lg:hidden`}
+        >
+          {mobileText}
         </motion.p>
       ) : null}
     </div>
@@ -360,8 +374,10 @@ function SectionIntro({ title, text, as = "h2" }) {
 const FEATURES_TITLE = "Tout ce qu'il te faut au quotidien";
 const FEATURES_TEXT =
   "Une seule interface pour suivre tes objectifs, maîtriser ton budget, personnaliser tes widgets et recevoir des alertes utiles au bon moment.";
+const FEATURES_MOBILE_TEXT =
+  "Objectifs, budget, widgets modulables et alertes utiles au bon moment.";
 
-function FeatureCard({ Icon, title, text, className = "" }) {
+function FeatureCard({ Icon, title, text, mobileText, className = "" }) {
   return (
     <motion.article
       variants={featureCardVariants}
@@ -374,8 +390,11 @@ function FeatureCard({ Icon, title, text, className = "" }) {
         <h3 className="text-[16px] leading-[22px] lg:text-[20px] lg:leading-[26px]">
           {title}
         </h3>
-        <p className="mt-1 text-[13px] leading-[19px] text-[var(--text-muted)] lg:text-[15px] lg:leading-[22px]">
+        <p className="mt-1 hidden text-[13px] leading-[19px] text-[var(--text-muted)] lg:block lg:text-[15px] lg:leading-[22px]">
           {text}
+        </p>
+        <p className="mt-1 text-[13px] leading-[19px] text-[var(--text-muted)] lg:hidden">
+          {mobileText || text}
         </p>
       </div>
     </motion.article>
@@ -470,19 +489,19 @@ function HeroBody({ initialTheme, onLoginClick }) {
       aria-label="RemindMe"
       className="righteous-regular min-h-dvh w-full max-w-[100vw] overflow-x-clip bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300"
     >
-      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-4 px-4 py-4 pb-8 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:gap-6 lg:px-8 lg:pb-0">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-3 px-4 py-3 pb-8 md:max-w-[760px] md:px-6 md:py-5 lg:max-w-[1280px] lg:gap-6 lg:px-6 lg:pb-0">
         {/* ---------- Barre haute ---------- */}
         <motion.header
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.42, ease: EASE_SMOOTH }}
-          className="flex min-w-0 items-center justify-between gap-2"
+          className="flex min-w-0 items-center justify-between gap-2 lg:justify-end"
         >
-          <a href="#top" className="inline-flex shrink-0 items-center">
+          <a href="#top" className="inline-flex shrink-0 items-center lg:hidden">
             <img
               src={activeIcon}
               alt="RemindMe!"
-              className="h-11 w-11 object-contain lg:hidden"
+              className="h-11 w-11 object-contain"
             />
           </a>
 
@@ -517,49 +536,56 @@ function HeroBody({ initialTheme, onLoginClick }) {
         </motion.header>
 
         {/* ---------- Corps ---------- */}
-        <main className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-x-8">
+        <main className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-x-6">
           {/* ===== Colonne gauche ===== */}
           <div className="min-w-0 lg:col-span-7 lg:col-start-1">
             {/* --- PAGE 1 --- */}
-            <div className="flex min-h-[calc(100dvh-116px)] flex-col justify-center pb-8 pt-16 lg:grid lg:min-h-[max(calc(100dvh_-_116px),560px)] lg:items-center lg:pb-0 lg:pt-0">
+            <div className="flex min-h-[calc(100dvh-96px)] flex-col items-center justify-center py-6 lg:grid lg:min-h-[max(calc(100dvh_-_116px),580px)] lg:items-center lg:py-0">
               <motion.div
                 variants={heroContainerVariants}
                 initial="hidden"
                 animate="visible"
-                className="flex w-full min-w-0 -translate-y-2 flex-col justify-center gap-3.5 px-0.5 text-[var(--text-primary)] lg:min-h-[520px] lg:-translate-y-10 lg:gap-5 lg:px-8 lg:py-8"
+                className="flex w-full min-w-0 flex-col items-center justify-center gap-3.5 px-1 text-center text-[var(--text-primary)] lg:-translate-y-10 lg:gap-4 lg:pr-12"
               >
                 <motion.div
                   variants={heroStepVariants}
-                  className="flex min-w-0 flex-col gap-0"
+                  className="flex min-w-0 flex-col items-center"
                 >
                   <img
                     src={activeLogo}
                     alt="RemindMe!"
-                    className="mx-auto -mb-1 h-auto w-full max-w-[280px] object-contain sm:max-w-[330px] lg:mx-0 lg:-mb-2 lg:h-32 lg:w-auto lg:max-w-full lg:self-start"
+                    className="mx-auto h-auto w-full max-w-[270px] object-contain sm:max-w-[320px] lg:h-40 lg:w-auto lg:max-w-full"
                   />
-
-                  <span className="self-center rounded-full border border-[var(--border-color)] bg-[var(--container-high)] px-3.5 py-1 text-[13px] text-[var(--accent-primary)] transition-colors duration-200 lg:self-start lg:px-3.5 lg:py-1.5 lg:text-[16px]">
-                    Bien plus qu'une to-do list
-                  </span>
                 </motion.div>
 
                 <motion.h1
                   variants={heroStepVariants}
                   className={SECTION_TITLE}
                 >
-                  Pilote tes objectifs, ton budget et ta curiosité.
+                  <span className="lg:hidden">
+                    Pilote tes objectifs, ton budget , curiosité.
+                  </span>
+                  <span className="hidden lg:inline">
+                    Pilote tes objectifs, ton budget et ta curiosité.
+                  </span>
                 </motion.h1>
 
                 <motion.p variants={heroStepVariants} className={SECTION_TEXT}>
-                  RemindMe centralise ce que tu veux accomplir, où va ton argent
-                  et une dose de culture générale chaque jour. Ajoute tes
-                  widgets, ajuste leur taille et construis l'écran qui te
-                  ressemble.
+                  <span className="lg:hidden">
+                    Objectifs, budget et info du jour. Personnalise tes widgets
+                    et ton écran.
+                  </span>
+                  <span className="hidden lg:inline">
+                    RemindMe centralise ce que tu veux accomplir, où va ton
+                    argent et une dose de culture générale chaque jour. Ajoute
+                    tes widgets, ajuste leur taille et construis l'écran qui te
+                    ressemble.
+                  </span>
                 </motion.p>
 
                 <motion.div
                   variants={heroStepVariants}
-                  className="flex w-full min-w-0 flex-col gap-2 pt-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3"
+                  className="flex w-full min-w-0 flex-col items-center gap-2 pt-1 lg:flex-row lg:flex-wrap lg:justify-center lg:gap-3"
                 >
                   <button
                     type="button"
@@ -588,7 +614,18 @@ function HeroBody({ initialTheme, onLoginClick }) {
               className="relative hidden lg:block"
               style={{ height: `calc(100dvh + ${runway}px)` }}
             >
-              <div className="sticky top-0 flex h-dvh flex-col justify-center px-8 pb-6 pt-[92px]">
+              <div className="sticky top-0 flex h-dvh flex-col justify-center pr-12 pb-6 pt-[92px]">
+                <motion.img
+                  variants={heroStepVariants}
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={VIEWPORT_DESKTOP}
+                  src={activeIcon}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-0 top-0 h-32 w-32 object-contain xl:left-1 xl:top-5 xl:h-32 xl:w-32"
+                />
+
                 <motion.div
                   variants={heroContainerVariants}
                   initial="hidden"
@@ -596,7 +633,10 @@ function HeroBody({ initialTheme, onLoginClick }) {
                   viewport={VIEWPORT_DESKTOP}
                   className="flex min-w-0 flex-col gap-[clamp(24px,4.5dvh,40px)]"
                 >
-                  <SectionIntro title={FEATURES_TITLE} text={FEATURES_TEXT} />
+                  <SectionIntro
+                    title={FEATURES_TITLE}
+                    desktopText={FEATURES_TEXT}
+                  />
 
                   <motion.div
                     variants={featureGridVariants}
@@ -610,12 +650,13 @@ function HeroBody({ initialTheme, onLoginClick }) {
                       style={{ x }}
                       className="relative flex gap-5 px-1 will-change-transform"
                     >
-                      {FEATURES.map(({ Icon, title, text }) => (
+                      {FEATURES.map(({ Icon, title, text, mobileText }) => (
                         <FeatureCard
                           key={title}
                           Icon={Icon}
                           title={title}
                           text={text}
+                          mobileText={mobileText}
                           className="min-h-[clamp(185px,30dvh,230px)] shrink-0 basis-[calc((100%_-_1.25rem)_/_2)]"
                         />
                       ))}
@@ -696,21 +737,31 @@ function HeroBody({ initialTheme, onLoginClick }) {
             initial="hidden"
             whileInView="visible"
             viewport={VIEWPORT_MOBILE}
-            className="flex min-h-dvh min-w-0 scroll-mt-4 flex-col justify-center gap-6 py-8 lg:hidden"
+            className="flex min-h-dvh min-w-0 scroll-mt-4 flex-col justify-center gap-5 py-8 lg:hidden"
           >
-            <SectionIntro title="Tes widgets en un coup d'œil" />
+            <SectionIntro
+              title="Tes widgets en un coup d'œil"
+              mobileText="Chaque élément est un widget indépendant : tu peux choisir son emplacement et organiser ton écran comme tu veux."
+            />
 
-            <div className="flex min-w-0 flex-col gap-3 rounded-[24px] border border-[var(--border-color)] bg-[var(--container-high)] p-5 [box-shadow:var(--hero-shadow)]">
-              <GoalsWidget />
-              <BudgetWidget />
-              <FactWidget />
+            <div className="-mr-4 min-w-0">
+              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
+                  <MobileGoalsCard />
+                </div>
+                <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
+                  <MobileBudgetCard />
+                </div>
+                <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
+                  <MobileFactCard />
+                </div>
+              </div>
             </div>
           </motion.section>
 
-          {/* ===== MOBILE : page 2 (titre, alertes, cards) ===== */}
           <section
             aria-label="Fonctionnalités clés"
-            className="flex min-w-0 flex-col gap-8 pb-12 pt-8 lg:hidden"
+            className="flex min-w-0 flex-col gap-7 pb-12 pt-8 lg:hidden"
           >
             <motion.div
               variants={heroContainerVariants}
@@ -718,36 +769,39 @@ function HeroBody({ initialTheme, onLoginClick }) {
               whileInView="visible"
               viewport={VIEWPORT_MOBILE}
             >
-              <SectionIntro title={FEATURES_TITLE} text={FEATURES_TEXT} />
+              <SectionIntro
+                title={FEATURES_TITLE}
+                mobileText={FEATURES_MOBILE_TEXT}
+              />
             </motion.div>
 
-            <motion.div
-              variants={heroStepVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={VIEWPORT_MOBILE}
-              className="min-w-0 rounded-[24px] border border-[var(--border-color)] bg-[var(--container-high)] p-5 [box-shadow:var(--hero-shadow)]"
-            >
-              <AlertsExplanationPanel />
-            </motion.div>
+            <div className="-mr-4 min-w-0">
+              <motion.div
+                variants={featureGridVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={VIEWPORT_MOBILE}
+                className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                <motion.div variants={featureCardVariants} className="w-[82vw] max-w-[340px] shrink-0 snap-start">
+                  <MobileAlertCard />
+                </motion.div>
 
-            <motion.div
-              variants={featureGridVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={VIEWPORT_MOBILE}
-              className="grid min-w-0 grid-cols-2 gap-3 md:grid-cols-4"
-            >
-              {FEATURES.map(({ Icon, title, text }) => (
-                <FeatureCard
-                  key={title}
-                  Icon={Icon}
-                  title={title}
-                  text={text}
-                  className="min-h-[170px]"
-                />
-              ))}
-            </motion.div>
+                {FEATURES.map(({ Icon, title, text, mobileText }) => (
+                  <motion.div
+                    key={title}
+                    variants={featureCardVariants}
+                    className="w-[82vw] max-w-[340px] shrink-0 snap-start"
+                  >
+                    <MobileFeatureCard
+                      Icon={Icon}
+                      title={title}
+                      text={text}
+                    />
+                  </motion.div>
+                ))}
+              </motion.div>
+            </div>
           </section>
         </main>
       </div>
@@ -805,3 +859,129 @@ function Hero({ initialTheme = "A", onLoginClick }) {
 }
 
 export default Hero;
+
+/* ------------------------------------------------------------------ */
+/*  Cartes mobiles dédiées                                             */
+/* ------------------------------------------------------------------ */
+function MobileGoalsCard() {
+  return (
+    <article className="flex min-h-[260px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]">
+      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[13px] text-[var(--hero-badge-text)]">
+        <Target className="h-4 w-4" aria-hidden="true" />
+        Objectifs
+      </span>
+
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-[34px] leading-[40px] tabular-nums">7/9 faits</p>
+          <p className="mt-1 text-[14px] text-[var(--hero-muted)]">Progression du jour</p>
+        </div>
+
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+          <svg className="h-full w-full" viewBox="0 0 112 112" aria-hidden="true">
+            <circle cx="56" cy="56" r={RING_RADIUS} fill="none" strokeWidth="9" stroke="var(--hero-ring-track)" />
+            <motion.circle
+              cx="56"
+              cy="56"
+              r={RING_RADIUS}
+              fill="none"
+              strokeWidth="9"
+              strokeLinecap="round"
+              stroke="var(--hero-ring-fill)"
+              strokeDasharray={RING_LENGTH}
+              initial={{ strokeDashoffset: RING_LENGTH }}
+              whileInView={{ strokeDashoffset: RING_LENGTH * (1 - GOALS_RATIO) }}
+              transition={{ duration: 0.85, delay: 0.2, ease: EASE_SMOOTH }}
+              transform="rotate(-90 56 56)"
+            />
+          </svg>
+          <span className="absolute text-[18px] tabular-nums">78%</span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function MobileBudgetCard() {
+  return (
+    <article className="flex min-h-[260px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--hero-shadow)]">
+      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--container-high)] px-3 py-1 text-[13px] text-[var(--accent-primary)]">
+        <TrendingUp className="h-4 w-4" aria-hidden="true" />
+        Budget
+      </span>
+
+      <div className="flex items-end justify-between gap-5">
+        <div>
+          <p className="text-[32px] leading-[38px] tabular-nums">+120 € <span className="text-[15px]">ce mois</span></p>
+          <p className="mt-2 text-[14px] text-[var(--text-muted)]">Solde : 1 420 €</p>
+        </div>
+
+        <div className="flex h-20 shrink-0 items-end gap-2" aria-hidden="true">
+          {BUDGET_BARS.map((bar, index) => (
+            <motion.div
+              key={index}
+              initial={{ scaleY: 0 }}
+              whileInView={{ scaleY: 1 }}
+              transition={{ duration: 0.45, delay: 0.2 + index * 0.07, ease: EASE_SMOOTH }}
+              style={{ transformOrigin: "bottom" }}
+              className={`w-4 rounded-full ${bar.height} ${bar.color}`}
+            />
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function MobileFactCard() {
+  return (
+    <article className="flex min-h-[260px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--hero-shadow)]">
+      <span className="inline-flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--pending-bg)] text-[var(--pending-text)]">
+        <Lightbulb className="h-7 w-7" aria-hidden="true" />
+      </span>
+
+      <div>
+        <p className="text-[14px] text-[var(--accent-primary)]">Le saviez-vous ? · Science</p>
+        <p className="mt-3 text-[22px] leading-[29px]">Les pieuvres possèdent trois cœurs et du sang bleu.</p>
+      </div>
+    </article>
+  );
+}
+
+function MobileAlertCard() {
+  return (
+    <article className="flex min-h-[240px] w-full flex-col justify-between rounded-[28px] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]">
+      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[13px] text-[var(--hero-badge-text)]">
+        <BellRing className="h-4 w-4" aria-hidden="true" />
+        Alertes
+      </span>
+      <div>
+        <h3 className="text-[24px] leading-[31px]">Notifications sous forme d'alertes</h3>
+        <p className="mt-3 text-[14px] leading-[21px] text-[var(--hero-muted)]">
+          Tu vas recevoir des notifications sous forme d'alertes pour tes objectifs à venir, tes dépenses et ta découverte quotidienne sans avoir à tout vérifier manuellement.
+        </p>
+      </div>
+    </article>
+  );
+}
+
+function MobileFeatureCard({ Icon, title, text }) {
+  return (
+    <motion.article
+      variants={featureCardVariants}
+      className="flex min-h-[240px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--hero-shadow)]"
+    >
+      <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-[var(--container-high)] text-[var(--accent-primary)]">
+        <Icon className="h-7 w-7" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <h3 className="text-[22px] leading-[28px]">
+          {title}
+        </h3>
+        <p className="mt-2 text-[15px] leading-[22px] text-[var(--text-muted)]">
+          {text}
+        </p>
+      </div>
+    </motion.article>
+  );
+}
