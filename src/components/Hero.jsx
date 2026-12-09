@@ -174,7 +174,7 @@ function GoalsWidget() {
   return (
     <motion.article
       variants={widgetItemVariants}
-      className="flex min-w-0 flex-col justify-between gap-3 rounded-[20px] p-4 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:flex-row lg:items-center lg:rounded-[24px]"
+      className="flex min-w-0 flex-col justify-between gap-3 rounded-[20px] p-4 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:min-h-[150px] lg:flex-row lg:items-center lg:justify-between lg:rounded-[24px] lg:px-5"
     >
       <div className="min-w-0">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--hero-badge-bg)] px-2.5 py-0.5 text-[12px] text-[var(--hero-badge-text)]">
@@ -226,18 +226,18 @@ function BudgetWidget() {
   return (
     <motion.article
       variants={widgetItemVariants}
-      className={`${CARD} flex flex-col justify-between gap-3 p-4 lg:flex-row lg:items-center`}
+      className={`${CARD} flex items-center justify-between gap-4 p-4 lg:min-h-[118px] lg:p-5`}
     >
       <div className="min-w-0">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--container-high)] px-2.5 py-0.5 text-[12px] text-[var(--accent-primary)]">
           <TrendingUp className="h-3 w-3" aria-hidden="true" />
           Budget
         </span>
-        <p className="mt-2 text-[22px] leading-[28px] tabular-nums">
-          +120 € <span className="text-[14px]">ce mois</span>
+        <p className="mt-2 whitespace-nowrap text-[22px] leading-[28px] tabular-nums lg:text-[24px]">
+          +1500 Da <span className="text-[14px]">ce mois</span>
         </p>
-        <p className="text-[13px] leading-[18px] text-[var(--text-muted)]">
-          Solde : 1 420 €
+        <p className="whitespace-nowrap text-[13px] leading-[18px] text-[var(--text-muted)]">
+          Solde : 11 420 Da
         </p>
       </div>
 
@@ -265,7 +265,7 @@ function FactWidget() {
   return (
     <motion.article
       variants={widgetItemVariants}
-      className={`${CARD} col-span-2 flex items-center gap-3 p-4 lg:col-span-1`}
+      className={`${CARD} col-span-2 flex items-center gap-3 p-4 lg:min-h-[92px] lg:col-span-1 lg:p-5`}
     >
       <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pending-bg)] text-[var(--pending-text)]">
         <Lightbulb className="h-5 w-5" aria-hidden="true" />
@@ -297,36 +297,36 @@ function AlertsExplanationPanel({ active = true }) {
     <div className="flex h-full min-w-0 flex-col gap-3 lg:gap-4">
       <article
         style={stagger(0)}
-        className={`${fade} flex min-w-0 flex-1 flex-col items-start justify-center rounded-[20px] p-4 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:rounded-[24px] lg:p-5`}
+        className={`${fade} flex min-h-[220px] min-w-0 flex-col items-end justify-between rounded-[24px] p-5 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:p-6`}
       >
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--hero-badge-bg)] px-2.5 py-0.5 text-[12px] text-[var(--hero-badge-text)]">
-          <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[18px] text-[var(--hero-badge-text)] ">
+          <BellRing className="h-8 w-8" aria-hidden="true" />
           Alertes
         </span>
-        <h3 className="mt-2 text-[20px] leading-[26px] lg:text-[22px] lg:leading-[28px]">
-          Notifications sous forme d'alertes
-        </h3>
-        <p className="mt-1.5 text-[13px] leading-[19px] text-[var(--hero-muted)] lg:text-[14px] lg:leading-[20px]">
-          Tu vas recevoir des notifications sous forme d'alertes pour tes
-          objectifs à venir, tes dépenses et ta découverte quotidienne sans
-          avoir à tout vérifier manuellement.
-        </p>
+        <div>
+          <h3 className="text-[22px] text-center leading-[29px] lg:text-[26px] lg:leading-[31px]">
+            Notifications sous forme d'alertes
+          </h3>
+          <p className="mt-2 text-[13px] text-center leading-[20px] text-[var(--hero-muted)] lg:text-[16px]">
+            Sois informé des objectifs, dépenses et découvertes du jour, sans
+            vérifier ton écran manuellement.
+          </p>
+        </div>
       </article>
 
       <article
         style={stagger(1)}
-        className={`${CARD} ${fade} flex items-center gap-3 p-4 lg:p-5`}
+        className={`${CARD} ${fade} flex min-h-[118px] items-center gap-4 p-4 lg:p-5`}
       >
-        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pending-bg)] text-[var(--pending-text)]">
-          <BellRing className="h-5 w-5" aria-hidden="true" />
+        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pending-bg)] text-[var(--pending-text)]">
+          <BellRing className="h-6 w-6" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] text-[var(--accent-primary)]">
-            Exemple d'alerte · Aujourd'hui 18:00
+          <p className="text-[13px] text-[var(--accent-primary)]">
+            Aujourd'hui · 18:00
           </p>
-          <p className="text-[14px] leading-[20px]">
-            Alerte : il te reste 2 objectifs aujourd'hui et ton budget du jour
-            est dans le vert.
+          <p className="mt-1 text-[14px] leading-[21px] lg:text-[16px]">
+            Il te reste 2 objectifs aujourd'hui et ton budget est dans le vert.
           </p>
         </div>
       </article>
@@ -737,7 +737,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
             initial="hidden"
             whileInView="visible"
             viewport={VIEWPORT_MOBILE}
-            className="flex min-h-dvh min-w-0 scroll-mt-4 flex-col justify-center gap-5 py-8 lg:hidden"
+            className="flex min-h-dvh min-w-0 scroll-mt-4 flex-col justify-center gap-4 py-6 lg:hidden"
           >
             <SectionIntro
               title="Tes widgets en un coup d'œil"
@@ -866,8 +866,8 @@ export default Hero;
 function MobileGoalsCard() {
   return (
     <article className="flex min-h-[260px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]">
-      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[13px] text-[var(--hero-badge-text)]">
-        <Target className="h-4 w-4" aria-hidden="true" />
+      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[17px] text-[var(--hero-badge-text)]">
+        <Target className="h-7 w-7" aria-hidden="true" />
         Objectifs
       </span>
 
@@ -905,26 +905,34 @@ function MobileGoalsCard() {
 function MobileBudgetCard() {
   return (
     <article className="flex min-h-[260px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--hero-shadow)]">
-      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--container-high)] px-3 py-1 text-[13px] text-[var(--accent-primary)]">
-        <TrendingUp className="h-4 w-4" aria-hidden="true" />
+      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--container-high)] px-3 py-1 text-[17px] text-[var(--accent-primary)]">
+        <TrendingUp className="h-7 w-7" aria-hidden="true" />
         Budget
       </span>
 
-      <div className="flex items-end justify-between gap-5">
-        <div>
-          <p className="text-[32px] leading-[38px] tabular-nums">+120 € <span className="text-[15px]">ce mois</span></p>
-          <p className="mt-2 text-[14px] text-[var(--text-muted)]">Solde : 1 420 €</p>
+      <div className="mt-auto flex items-end justify-between gap-3">
+        <div className="min-w-0 pb-15">
+          <p className="whitespace-nowrap text-[28px] leading-[34px] tabular-nums ">
+            +1500 Da <span className="text-[13px]">ce mois</span>
+          </p>
+          <p className="mt-2 whitespace-nowrap text-[13px] text-[var(--text-muted)]">
+            Solde : 11 420 Da
+          </p>
         </div>
 
-        <div className="flex h-20 shrink-0 items-end gap-2" aria-hidden="true">
+        <div className="flex h-20 shrink-0 items-end gap-1.5" aria-hidden="true">
           {BUDGET_BARS.map((bar, index) => (
             <motion.div
               key={index}
               initial={{ scaleY: 0 }}
               whileInView={{ scaleY: 1 }}
-              transition={{ duration: 0.45, delay: 0.2 + index * 0.07, ease: EASE_SMOOTH }}
+              transition={{
+                duration: 0.45,
+                delay: 0.2 + index * 0.07,
+                ease: EASE_SMOOTH,
+              }}
               style={{ transformOrigin: "bottom" }}
-              className={`w-4 rounded-full ${bar.height} ${bar.color}`}
+              className={`w-3 rounded-full ${bar.height} ${bar.color}`}
             />
           ))}
         </div>
@@ -950,7 +958,7 @@ function MobileFactCard() {
 
 function MobileAlertCard() {
   return (
-    <article className="flex min-h-[240px] w-full flex-col justify-between rounded-[28px] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]">
+    <article className="flex min-h-[240px] w-full flex-col justify-center gap-5 rounded-[28px] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]">
       <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[13px] text-[var(--hero-badge-text)]">
         <BellRing className="h-4 w-4" aria-hidden="true" />
         Alertes
@@ -958,7 +966,7 @@ function MobileAlertCard() {
       <div>
         <h3 className="text-[24px] leading-[31px]">Notifications sous forme d'alertes</h3>
         <p className="mt-3 text-[14px] leading-[21px] text-[var(--hero-muted)]">
-          Tu vas recevoir des notifications sous forme d'alertes pour tes objectifs à venir, tes dépenses et ta découverte quotidienne sans avoir à tout vérifier manuellement.
+          Reçois au bon moment les objectifs à venir, tes dépenses et ta découverte du jour.
         </p>
       </div>
     </article>
@@ -969,10 +977,10 @@ function MobileFeatureCard({ Icon, title, text }) {
   return (
     <motion.article
       variants={featureCardVariants}
-      className="flex min-h-[240px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--hero-shadow)]"
+      className="flex min-h-[240px] w-full flex-col justify-between text-center pb-10 rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--hero-shadow)]"
     >
       <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-[var(--container-high)] text-[var(--accent-primary)]">
-        <Icon className="h-7 w-7" aria-hidden="true" />
+        <Icon className="h-10 w-10" aria-hidden="true" />
       </span>
       <div className="min-w-0">
         <h3 className="text-[22px] leading-[28px]">
