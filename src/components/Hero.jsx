@@ -18,20 +18,10 @@ import {
 } from "lucide-react";
 import logoA from "../assets/remindme-logo-A.svg";
 import logoB from "../assets/remindme-logo-B.svg";
-import logoADark from "../assets/remindme-logo-A-dark.svg";
-import logoBDark from "../assets/remindme-logo-B-dark.svg";
 import iconA from "../assets/remindme-icon-A.svg";
 import iconB from "../assets/remindme-icon-B.svg";
-
-/* ------------------------------------------------------------------ */
-/*  INTRO : défilé des 4 logos                                         */
-/* ------------------------------------------------------------------ */
-const screens = [
-  { logo: logoA, background: "bg-white" },
-  { logo: logoB, background: "bg-white" },
-  { logo: logoADark, background: "bg-[#101C32]" },
-  { logo: logoBDark, background: "bg-[#190019]" },
-];
+import Footer from "./Footer";
+import { useTheme } from "../context/ThemeContext";
 
 /* ------------------------------------------------------------------ */
 /*  Données                                                            */
@@ -345,15 +335,27 @@ function AlertsExplanationPanel({ active = true }) {
 const SECTION_TITLE =
   "min-w-0 text-center text-balance text-[clamp(28px,8.5vw,38px)] leading-[1.08] tracking-tight md:text-[34px] md:leading-[40px] lg:max-w-[760px] lg:text-center lg:text-[56px] lg:leading-[62px]";
 
+const MOBILE_SECTION_TITLE =
+  "min-w-0 text-center text-balance text-[clamp(34px,10vw,44px)] leading-[1.06] tracking-tight md:text-[42px] md:leading-[46px]";
+
 const SECTION_TEXT =
   "mx-auto min-w-0 max-w-[64ch] text-center text-pretty text-[clamp(14px,3.8vw,15px)] leading-[1.45] text-[var(--text-muted)] md:text-[15px] md:leading-[22px] lg:text-center lg:text-[17px] lg:leading-[26px]";
 
-function SectionIntro({ title, desktopText, mobileText, as = "h2" }) {
+function SectionIntro({
+  title,
+  desktopText,
+  mobileText,
+  as = "h2",
+  largeMobileTitle = false,
+}) {
   const HeadingTag = as === "h1" ? motion.h1 : motion.h2;
+  const titleClass = largeMobileTitle
+    ? `${MOBILE_SECTION_TITLE} lg:max-w-[760px] lg:text-center lg:text-[56px] lg:leading-[62px]`
+    : SECTION_TITLE;
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-3.5 lg:gap-5">
-      <HeadingTag variants={heroStepVariants} className={SECTION_TITLE}>
+      <HeadingTag variants={heroStepVariants} className={titleClass}>
         {title}
       </HeadingTag>
       {desktopText ? (
@@ -409,8 +411,8 @@ function FeatureCard({ Icon, title, text, mobileText, className = "" }) {
 /* ------------------------------------------------------------------ */
 /*  Corps du hero (page 1 + page 2)                                    */
 /* ------------------------------------------------------------------ */
-function HeroBody({ initialTheme, onLoginClick }) {
-  const [themeKey, setThemeKey] = useState(initialTheme === "B" ? "B" : "A");
+function HeroBody({ onLoginClick }) {
+  const { theme: themeKey, toggleTheme } = useTheme();
   const [showAlerts, setShowAlerts] = useState(false);
   const [distance, setDistance] = useState(0);
 
@@ -472,10 +474,6 @@ function HeroBody({ initialTheme, onLoginClick }) {
       window.removeEventListener("resize", update);
     };
   }, [scrollY]);
-
-  const toggleTheme = () => {
-    setThemeKey((prev) => (prev === "A" ? "B" : "A"));
-  };
 
   const scrollToDiscover = () => {
     const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
@@ -616,7 +614,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
             <div
               ref={page2Ref}
               id="features-desktop"
-              className="relative hidden lg:block"
+              className="relative hidden border-t border-[var(--border-color)]/70 lg:block"
               style={{ height: `calc(100dvh + ${runway}px)` }}
             >
               <div className="sticky top-0 flex h-dvh flex-col justify-center pr-12 pb-6 pt-[92px]">
@@ -748,11 +746,12 @@ function HeroBody({ initialTheme, onLoginClick }) {
             initial="hidden"
             whileInView="visible"
             viewport={VIEWPORT_MOBILE}
-            className="mb-4 flex min-w-0 scroll-mt-4 flex-col gap-3 border-t border-[var(--border-color)]/70 pt-6 lg:hidden"
+            className="mb-4 flex min-w-0 scroll-mt-4 flex-col gap-4 border-t border-[var(--border-color)]/70 pt-6 lg:hidden"
           >
             <SectionIntro
               title="Tes widgets en un coup d'œil"
               mobileText="Chaque élément est un widget indépendant : tu peux choisir son emplacement et organiser ton écran comme tu veux."
+              largeMobileTitle
             />
 
             <div className="-mr-4 min-w-0">
@@ -772,7 +771,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
 
           <section
             aria-label="Fonctionnalités clés"
-            className="mt-6 flex min-w-0 flex-col gap-4 border-t border-[var(--border-color)]/70 pb-8 pt-8 lg:hidden"
+            className="mt-14 flex min-w-0 flex-col gap-5 border-t border-[var(--border-color)]/70 pb-8 pt-12 lg:hidden"
           >
             <motion.div
               variants={heroContainerVariants}
@@ -783,6 +782,7 @@ function HeroBody({ initialTheme, onLoginClick }) {
               <SectionIntro
                 title={FEATURES_TITLE}
                 mobileText={FEATURES_MOBILE_TEXT}
+                largeMobileTitle
               />
             </motion.div>
 
@@ -816,6 +816,11 @@ function HeroBody({ initialTheme, onLoginClick }) {
           </section>
         </main>
       </div>
+      <Footer
+        themeKey={themeKey}
+        onLoginClick={onLoginClick}
+        onDiscoverClick={scrollToDiscover}
+      />
     </section>
   );
 }
@@ -823,48 +828,10 @@ function HeroBody({ initialTheme, onLoginClick }) {
 /* ------------------------------------------------------------------ */
 /*  Hero : intro des logos puis corps                                  */
 /* ------------------------------------------------------------------ */
-function Hero({ initialTheme = "A", onLoginClick }) {
-  const [screenIndex, setScreenIndex] = useState(0);
-
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      setScreenIndex((current) => {
-        if (current >= screens.length - 1) {
-          window.clearInterval(interval);
-          return screens.length;
-        }
-
-        return current + 1;
-      });
-    }, 1200);
-
-    return () => window.clearInterval(interval);
-  }, []);
-
-  if (screenIndex < screens.length) {
-    const screen = screens[screenIndex];
-    return (
-      <MotionConfig reducedMotion="user">
-        <section
-          className={`flex h-dvh w-full items-center justify-center transition-colors duration-300 ${screen.background}`}
-        >
-          <motion.img
-            key={screenIndex}
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.36, ease: EASE_SMOOTH }}
-            className="w-[min(72vw,850px)]"
-            src={screen.logo}
-            alt="RemindMe!"
-          />
-        </section>
-      </MotionConfig>
-    );
-  }
-
+function Hero({ onLoginClick }) {
   return (
     <MotionConfig reducedMotion="user">
-      <HeroBody initialTheme={initialTheme} onLoginClick={onLoginClick} />
+      <HeroBody onLoginClick={onLoginClick} />
     </MotionConfig>
   );
 }
@@ -877,7 +844,7 @@ export default Hero;
 function MobileGoalsCard() {
   return (
     <article className="flex min-h-[260px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]">
-      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[17px] text-[var(--hero-badge-text)]">
+      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[17px] text-[var(--hero-badge-text]">
         <Target className="h-7 w-7" aria-hidden="true" />
         Objectifs
       </span>
