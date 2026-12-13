@@ -1,17 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import {
   ArrowDownLeft,
   ArrowUpRight,
   BellRing,
   CheckCircle2,
-  Circle,
   ChevronDown,
   ChevronUp,
+  Circle,
   Eye,
   EyeOff,
-  LayoutGrid,
   Lightbulb,
+  Pencil,
   Plus,
   RefreshCw,
   Target,
@@ -74,6 +74,19 @@ const INITIAL_ALERTS = [
 
 const DEFAULT_WIDGET_ORDER = ["goals", "budget", "fact", "alerts"];
 
+const DEFAULT_WIDGET_SIZES = {
+  goals: "normal",
+  budget: "normal",
+  fact: "normal",
+  alerts: "normal",
+};
+
+const SIZE_OPTIONS = [
+  { id: "compact", label: "Compact" },
+  { id: "normal", label: "Normal" },
+  { id: "large", label: "Large" },
+];
+
 const WIDGET_LABELS = {
   goals: "Objectifs",
   budget: "Budget",
@@ -105,6 +118,23 @@ const cardVariants = {
   },
 };
 
+function formatUsername(userEmail) {
+  if (!userEmail) return "Moundir";
+  const raw = userEmail.split("@")[0]?.replace(/[._-]+/g, " ").trim();
+  if (!raw) return "Moundir";
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+function getWidgetSizeClasses(size) {
+  if (size === "compact") {
+    return "p-4 lg:col-span-4 lg:p-5";
+  }
+  if (size === "large") {
+    return "p-6 lg:col-span-12 lg:p-7";
+  }
+  return "p-5 lg:col-span-6 lg:p-6";
+}
+
 export default function DashboardPage({ userEmail, onLogoutClick }) {
   const { theme: themeKey, toggleTheme } = useTheme();
 
@@ -116,12 +146,22 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const [alerts] = useState(INITIAL_ALERTS);
 
   const [widgetOrder, setWidgetOrder] = useState(DEFAULT_WIDGET_ORDER);
+  const [widgetSizes, setWidgetSizes] = useState(DEFAULT_WIDGET_SIZES);
   const [hiddenWidgets, setHiddenWidgets] = useState([]);
-  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [editMode, setEditMode] = useState(false);
   const [activeTab, setActiveTab] = useState("home");
+  const [showFullLogoDesktop, setShowFullLogoDesktop] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setShowFullLogoDesktop(true);
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const activeLogo = themeKey === "A" ? logoA : logoB;
   const activeIcon = themeKey === "A" ? iconA : iconB;
+  const username = formatUsername(userEmail);
 
   const doneCount = goals.filter((g) => g.done).length;
   const totalCount = goals.length;
@@ -184,6 +224,10 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     });
   };
 
+  const setWidgetSize = (key, size) => {
+    setWidgetSizes((prev) => ({ ...prev, [key]: size }));
+  };
+
   const toggleWidgetVisibility = (key) => {
     setHiddenWidgets((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
@@ -206,6 +250,9 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
 
   const renderWidget = (key) => {
     if (hiddenWidgets.includes(key)) return null;
+    const size = widgetSizes[key] || "normal";
+    const sizeClass = getWidgetSizeClasses(size);
+    const isCompact = size === "compact";
 
     if (key === "goals") {
       return (
@@ -213,7 +260,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
           key="goals"
           data-widget="goals"
           variants={cardVariants}
-          className="flex min-w-0 flex-col justify-between gap-5 rounded-[24px] p-5 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:col-span-6 lg:p-6"
+          className={`flex min-w-0 flex-col justify-between gap-5 rounded-[24px] text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] transition-all duration-300 ${sizeClass}`}
         >
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[13px] text-[var(--hero-badge-text)]">
@@ -266,7 +313,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
           </div>
 
           <ul className="flex flex-col gap-2">
-            {goals.map((goal) => (
+            {(isCompact ? goals.slice(0, 2) : goals).map((goal) => (
               <li key={goal.id}>
                 <button
                   type="button"
@@ -318,7 +365,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
           key="budget"
           data-widget="budget"
           variants={cardVariants}
-          className="flex min-w-0 flex-col justify-between gap-5 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-5 [box-shadow:var(--card-shadow)] lg:col-span-6 lg:p-6"
+          className={`flex min-w-0 flex-col justify-between gap-5 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] [box-shadow:var(--card-shadow)] transition-all duration-300 ${sizeClass}`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--container-high)] px-3 py-1 text-[13px] text-[var(--accent-primary)]">
@@ -370,7 +417,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
           </div>
 
           <ul className="flex flex-col gap-2">
-            {transactions.slice(0, 3).map((tx) => (
+            {transactions.slice(0, isCompact ? 1 : 3).map((tx) => (
               <li
                 key={tx.id}
                 className="flex items-center justify-between rounded-2xl bg-[var(--page-bg)] px-3.5 py-2 text-[13px]"
@@ -392,7 +439,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
           key="fact"
           data-widget="fact"
           variants={cardVariants}
-          className="flex min-w-0 flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-5 [box-shadow:var(--card-shadow)] lg:col-span-6 lg:p-6"
+          className={`flex min-w-0 flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] [box-shadow:var(--card-shadow)] transition-all duration-300 ${sizeClass}`}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -411,7 +458,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
               type="button"
               onClick={cycleFact}
               aria-label="Changer l'anecdote"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] px-3 text-[12px] text-[var(--accent-primary)] transition-colors hover:bg-[var(--container-high)] ${FOCUS}`}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] px-3 text-[25px] text-[var(--accent-primary)] transition-colors hover:bg-[var(--container-high)] ${FOCUS}`}
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Suivante</span>
@@ -431,7 +478,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
           key="alerts"
           data-widget="alerts"
           variants={cardVariants}
-          className="flex min-w-0 flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-5 [box-shadow:var(--card-shadow)] lg:col-span-6 lg:p-6"
+          className={`flex min-w-0 flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] [box-shadow:var(--card-shadow)] transition-all duration-300 ${sizeClass}`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--container-high)] px-3 py-1 text-[13px] text-[var(--accent-primary)]">
@@ -444,7 +491,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
           </div>
 
           <ul className="flex flex-col gap-2.5">
-            {alerts.map((alert) => (
+            {(isCompact ? alerts.slice(0, 1) : alerts).map((alert) => (
               <li
                 key={alert.id}
                 className="rounded-2xl bg-[var(--page-bg)] p-3.5 text-[13px] leading-[20px]"
@@ -471,7 +518,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
         aria-label="Tableau de bord RemindMe"
         className="righteous-regular min-h-dvh w-full max-w-[100vw] overflow-x-clip bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300"
       >
-        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-6 px-4 py-4 pb-10 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:gap-8 lg:px-6 lg:pl-[108px]">
+        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-5 px-4 py-4 pb-10 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:gap-7 lg:px-6 lg:pl-[108px]">
           {/* ---------- Barre haute ---------- */}
           <header className="flex min-w-0 items-center justify-between gap-2">
             <a href="#top" className="inline-flex shrink-0 items-center">
@@ -480,21 +527,46 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                 alt="RemindMe!"
                 className="h-11 w-11 object-contain lg:hidden"
               />
-              <img
-                src={activeLogo}
-                alt="RemindMe!"
-                className="hidden h-11 w-auto object-contain lg:block"
-              />
+
+              <div className="relative hidden h-12 min-w-[160px] items-center lg:flex">
+                <motion.img
+                  src={activeIcon}
+                  alt="RemindMe!"
+                  initial={false}
+                  animate={{
+                    opacity: showFullLogoDesktop ? 0 : 1,
+                    scale: showFullLogoDesktop ? 0.85 : 1,
+                  }}
+                  transition={{ duration: 0.35, ease: EASE_SMOOTH }}
+                  className="pointer-events-none absolute left-0 h-11 w-11 object-contain"
+                />
+                <motion.img
+                  src={activeLogo}
+                  alt="RemindMe!"
+                  initial={false}
+                  animate={{
+                    opacity: showFullLogoDesktop ? 1 : 0,
+                    x: showFullLogoDesktop ? 0 : 8,
+                  }}
+                  transition={{ duration: 0.4, ease: EASE_SMOOTH }}
+                  className="h-11 w-auto object-contain"
+                />
+              </div>
             </a>
 
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={() => setCustomizeOpen((prev) => !prev)}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] px-3.5 text-[12px] text-[var(--accent-primary)] transition-colors hover:bg-[var(--container-high)] lg:h-11 lg:px-4 lg:text-[13px] ${FOCUS}`}
+                onClick={() => setEditMode((prev) => !prev)}
+                aria-label="Personnaliser la taille et l'ordre des widgets"
+                aria-pressed={editMode}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-color)] transition-colors lg:h-11 lg:w-11 ${
+                  editMode
+                    ? "bg-[var(--accent-primary)] text-[var(--hero-text)]"
+                    : "bg-[var(--card-bg,#FFFFFF)] text-[var(--accent-primary)] hover:bg-[var(--container-high)]"
+                } ${FOCUS}`}
               >
-                <LayoutGrid className="h-3.5 w-3.5 lg:h-4 lg:w-4" aria-hidden="true" />
-                <span>Widgets</span>
+                <Pencil className="h-4 w-4" aria-hidden="true" />
               </button>
 
               <button
@@ -516,70 +588,86 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             </div>
           </header>
 
-          {/* ---------- Titre de bienvenue ---------- */}
-          <div className="flex flex-col gap-1">
-            <h1 className="text-[28px] leading-[34px] tracking-tight lg:text-[40px] lg:leading-[46px]">
-              Ton espace du jour
-            </h1>
-            <p className="text-[13px] text-[var(--text-muted)] lg:text-[15px]">
-              {userEmail
-                ? `Connecté en tant que ${userEmail}`
-                : "Organise tes widgets, suis tes objectifs et garde un œil sur ton budget."}
-            </p>
-          </div>
+          {/* ---------- Paragraphe simple au tout début ---------- */}
+          <p className="text-[35px] leading-[42px] text-[var(--text-primary)] lg:text-[27px] lg:leading-[26px]">
+            {username} savait tu ? {currentFact.text}
+          </p>
 
-          {/* ---------- Panneau de personnalisation des widgets ---------- */}
-          {customizeOpen ? (
+          {/* ---------- Panneau crayon : taille et placement ---------- */}
+          {editMode ? (
             <div className="rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-4 [box-shadow:var(--card-shadow)] lg:p-5">
               <p className="mb-3 text-[13px] text-[var(--accent-primary)]">
-                Ordre et visibilité des widgets
+                Taille et emplacement des widgets
               </p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {widgetOrder.map((key, index) => {
                   const isHidden = hiddenWidgets.includes(key);
+                  const currentSize = widgetSizes[key] || "normal";
+
                   return (
                     <div
                       key={key}
-                      className="flex items-center justify-between rounded-2xl bg-[var(--page-bg)] px-3.5 py-2.5 text-[13px]"
+                      className="flex flex-col gap-2.5 rounded-2xl bg-[var(--page-bg)] p-3.5 text-[13px]"
                     >
-                      <span className={isHidden ? "opacity-50" : ""}>
-                        {WIDGET_LABELS[key]}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={index === 0}
-                          onClick={() => moveWidget(key, "up")}
-                          aria-label={`Monter ${WIDGET_LABELS[key]}`}
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-[var(--container-high)] disabled:opacity-30 ${FOCUS}`}
-                        >
-                          <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={index === widgetOrder.length - 1}
-                          onClick={() => moveWidget(key, "down")}
-                          aria-label={`Descendre ${WIDGET_LABELS[key]}`}
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-[var(--container-high)] disabled:opacity-30 ${FOCUS}`}
-                        >
-                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleWidgetVisibility(key)}
-                          aria-label={
-                            isHidden
-                              ? `Afficher ${WIDGET_LABELS[key]}`
-                              : `Masquer ${WIDGET_LABELS[key]}`
-                          }
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-[var(--container-high)] ${FOCUS}`}
-                        >
-                          {isHidden ? (
-                            <EyeOff className="h-4 w-4" aria-hidden="true" />
-                          ) : (
-                            <Eye className="h-4 w-4" aria-hidden="true" />
-                          )}
-                        </button>
+                      <div className="flex items-center justify-between">
+                        <span className={isHidden ? "opacity-50" : ""}>
+                          {WIDGET_LABELS[key]}
+                        </span>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            onClick={() => moveWidget(key, "up")}
+                            aria-label={`Monter ${WIDGET_LABELS[key]}`}
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-[var(--container-high)] disabled:opacity-30 ${FOCUS}`}
+                          >
+                            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === widgetOrder.length - 1}
+                            onClick={() => moveWidget(key, "down")}
+                            aria-label={`Descendre ${WIDGET_LABELS[key]}`}
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-[var(--container-high)] disabled:opacity-30 ${FOCUS}`}
+                          >
+                            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleWidgetVisibility(key)}
+                            aria-label={
+                              isHidden
+                                ? `Afficher ${WIDGET_LABELS[key]}`
+                                : `Masquer ${WIDGET_LABELS[key]}`
+                            }
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-[var(--container-high)] ${FOCUS}`}
+                          >
+                            {isHidden ? (
+                              <EyeOff className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <Eye className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-1.5">
+                        {SIZE_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setWidgetSize(key, opt.id)}
+                            className={`flex-1 rounded-full py-1.5 text-[11px] transition-colors ${
+                              currentSize === opt.id
+                                ? "bg-[var(--accent-primary)] text-[var(--hero-text)]"
+                                : "border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            } ${FOCUS}`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
                       </div>
                     </div>
                   );
