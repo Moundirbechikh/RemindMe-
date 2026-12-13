@@ -347,11 +347,15 @@ function SectionIntro({
   mobileText,
   as = "h2",
   largeMobileTitle = false,
+  inverseMobile = false,
 }) {
   const HeadingTag = as === "h1" ? motion.h1 : motion.h2;
   const titleClass = largeMobileTitle
     ? `${MOBILE_SECTION_TITLE} lg:max-w-[760px] lg:text-center lg:text-[56px] lg:leading-[62px]`
     : SECTION_TITLE;
+  const mobileTextColor = inverseMobile
+    ? "text-[var(--hero-muted)]"
+    : "text-[var(--text-muted)]";
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-3.5 lg:gap-5">
@@ -369,7 +373,7 @@ function SectionIntro({
       {mobileText ? (
         <motion.p
           variants={heroStepVariants}
-          className={`${SECTION_TEXT} lg:hidden`}
+          className={`mx-auto min-w-0 max-w-[64ch] text-center text-pretty text-[clamp(14px,3.8vw,15px)] leading-[1.45] ${mobileTextColor} md:text-[15px] md:leading-[22px] lg:hidden`}
         >
           {mobileText}
         </motion.p>
@@ -737,7 +741,7 @@ function HeroBody({ onLoginClick }) {
             </div>
           </aside>
 
-          {/* ===== MOBILE : aperçu des widgets ===== */}
+          {/* ===== MOBILE : aperçu des widgets (couleur inversée + 1 écran) ===== */}
           <motion.section
             ref={mobileWidgetsRef}
             id="widgets-preview-mobile"
@@ -746,72 +750,81 @@ function HeroBody({ onLoginClick }) {
             initial="hidden"
             whileInView="visible"
             viewport={VIEWPORT_MOBILE}
-            className="mb-4 flex min-w-0 scroll-mt-4 flex-col gap-4 border-t border-[var(--border-color)]/70 pt-6 lg:hidden"
+            className="-mx-4 flex min-h-dvh min-w-0 scroll-mt-0 flex-col justify-between gap-6 px-4 py-10 text-[var(--hero-text)] [background:var(--hero-bg)] lg:hidden"
           >
-            <SectionIntro
-              title="Tes widgets en un coup d'œil"
-              mobileText="Chaque élément est un widget indépendant : tu peux choisir son emplacement et organiser ton écran comme tu veux."
-              largeMobileTitle
-            />
+            <div className="my-auto flex w-full flex-col justify-between gap-8 py-4">
+              <SectionIntro
+                title="Tes widgets en un coup d'œil"
+                mobileText="Chaque élément est un widget indépendant : tu peux choisir son emplacement et organiser ton écran comme tu veux."
+                largeMobileTitle
+                inverseMobile
+              />
 
-            <div className="-mr-4 min-w-0">
-              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
-                  <MobileGoalsCard />
-                </div>
-                <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
-                  <MobileBudgetCard />
-                </div>
-                <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
-                  <MobileFactCard />
+              <div className="-mr-4 min-w-0">
+                <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
+                    <MobileGoalsCard />
+                  </div>
+                  <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
+                    <MobileBudgetCard />
+                  </div>
+                  <div className="w-[82vw] max-w-[340px] shrink-0 snap-start">
+                    <MobileFactCard />
+                  </div>
                 </div>
               </div>
             </div>
           </motion.section>
 
+          {/* ===== MOBILE : Tout ce qu'il te faut au quotidien (1 écran) ===== */}
           <section
             aria-label="Fonctionnalités clés"
-            className="mt-14 flex min-w-0 flex-col gap-5 border-t border-[var(--border-color)]/70 pb-8 pt-12 lg:hidden"
+            className="flex min-h-dvh min-w-0 flex-col justify-between gap-6 py-10 lg:hidden"
           >
-            <motion.div
-              variants={heroContainerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={VIEWPORT_MOBILE}
-            >
-              <SectionIntro
-                title={FEATURES_TITLE}
-                mobileText={FEATURES_MOBILE_TEXT}
-                largeMobileTitle
-              />
-            </motion.div>
-
-            <div className="-mr-4 min-w-0">
+            <div className="my-auto flex w-full flex-col justify-between gap-8 py-4">
               <motion.div
-                variants={featureGridVariants}
+                variants={heroContainerVariants}
                 initial="hidden"
                 whileInView="visible"
                 viewport={VIEWPORT_MOBILE}
-                className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                <motion.div variants={featureCardVariants} className="w-[82vw] max-w-[340px] shrink-0 snap-start">
-                  <MobileAlertCard />
-                </motion.div>
+                <SectionIntro
+                  title={FEATURES_TITLE}
+                  mobileText={FEATURES_MOBILE_TEXT}
+                  largeMobileTitle
+                />
+              </motion.div>
 
-                {FEATURES.map(({ Icon, title, text, mobileText }) => (
+              <div className="-mr-4 min-w-0">
+                <motion.div
+                  variants={featureGridVariants}
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={VIEWPORT_MOBILE}
+                  className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
                   <motion.div
-                    key={title}
                     variants={featureCardVariants}
                     className="w-[82vw] max-w-[340px] shrink-0 snap-start"
                   >
-                    <MobileFeatureCard
-                      Icon={Icon}
-                      title={title}
-                      text={text}
-                    />
+                    <MobileAlertCard />
                   </motion.div>
-                ))}
-              </motion.div>
+
+                  {FEATURES.map(({ Icon, title, text }) => (
+                    <motion.div
+                      key={title}
+                      variants={featureCardVariants}
+                      className="w-[82vw] max-w-[340px] shrink-0 snap-start"
+                    >
+                      <MobileFeatureCard
+                        Icon={Icon}
+                        title={title}
+                        text={text}
+                      />
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </div>
             </div>
           </section>
         </main>
@@ -843,8 +856,8 @@ export default Hero;
 /* ------------------------------------------------------------------ */
 function MobileGoalsCard() {
   return (
-    <article className="flex min-h-[260px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]">
-      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[17px] text-[var(--hero-badge-text]">
+    <article className="flex min-h-[280px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 text-[var(--text-primary)] [box-shadow:var(--card-shadow)]">
+      <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--container-high)] px-3 py-1 text-[17px] text-[var(--accent-primary)]">
         <Target className="h-7 w-7" aria-hidden="true" />
         Objectifs
       </span>
@@ -852,12 +865,21 @@ function MobileGoalsCard() {
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-[34px] leading-[40px] tabular-nums">7/9 faits</p>
-          <p className="mt-1 text-[14px] text-[var(--hero-muted)]">Progression du jour</p>
+          <p className="mt-1 text-[14px] text-[var(--text-muted)]">
+            Progression du jour
+          </p>
         </div>
 
         <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
           <svg className="h-full w-full" viewBox="0 0 112 112" aria-hidden="true">
-            <circle cx="56" cy="56" r={RING_RADIUS} fill="none" strokeWidth="9" stroke="var(--hero-ring-track)" />
+            <circle
+              cx="56"
+              cy="56"
+              r={RING_RADIUS}
+              fill="none"
+              strokeWidth="9"
+              stroke="var(--bar-track)"
+            />
             <motion.circle
               cx="56"
               cy="56"
@@ -865,7 +887,7 @@ function MobileGoalsCard() {
               fill="none"
               strokeWidth="9"
               strokeLinecap="round"
-              stroke="var(--hero-ring-fill)"
+              stroke="var(--accent-primary)"
               strokeDasharray={RING_LENGTH}
               initial={{ strokeDashoffset: RING_LENGTH }}
               whileInView={{ strokeDashoffset: RING_LENGTH * (1 - GOALS_RATIO) }}
@@ -882,7 +904,7 @@ function MobileGoalsCard() {
 
 function MobileBudgetCard() {
   return (
-    <article className="flex min-h-[260px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--hero-shadow)]">
+    <article className="flex min-h-[280px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 text-[var(--text-primary)] [box-shadow:var(--card-shadow)]">
       <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--container-high)] px-3 py-1 text-[17px] text-[var(--accent-primary)]">
         <TrendingUp className="h-7 w-7" aria-hidden="true" />
         Budget
@@ -921,7 +943,7 @@ function MobileBudgetCard() {
 
 function MobileFactCard() {
   return (
-    <article className="flex min-h-[260px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--hero-shadow)]">
+    <article className="flex min-h-[280px] w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 text-[var(--text-primary)] [box-shadow:var(--card-shadow)]">
       <span className="inline-flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--pending-bg)] text-[var(--pending-text)]">
         <Lightbulb className="h-7 w-7" aria-hidden="true" />
       </span>
@@ -936,7 +958,7 @@ function MobileFactCard() {
 
 function MobileAlertCard() {
   return (
-    <article className="flex min-h-[240px] w-full flex-col justify-center gap-5 rounded-[28px] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]">
+    <article className="flex min-h-[260px] w-full flex-col justify-center gap-5 rounded-[28px] p-6 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]">
       <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[13px] text-[var(--hero-badge-text)]">
         <BellRing className="h-4 w-4" aria-hidden="true" />
         Alertes
@@ -955,7 +977,7 @@ function MobileFeatureCard({ Icon, title, text }) {
   return (
     <motion.article
       variants={featureCardVariants}
-      className="flex min-h-[240px] w-full flex-col justify-between text-center pb-10 rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--hero-shadow)]"
+      className="flex min-h-[260px] w-full flex-col justify-between text-center pb-10 rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--card-shadow)]"
     >
       <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-[var(--container-high)] text-[var(--accent-primary)]">
         <Icon className="h-10 w-10" aria-hidden="true" />
