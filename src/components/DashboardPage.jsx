@@ -12,7 +12,6 @@ import {
   EyeOff,
   LayoutGrid,
   Lightbulb,
-  LogOut,
   Plus,
   RefreshCw,
   Target,
@@ -23,6 +22,7 @@ import logoB from "../assets/remindme-logo-B.svg";
 import iconA from "../assets/remindme-icon-A.svg";
 import iconB from "../assets/remindme-icon-B.svg";
 import { useTheme } from "../context/ThemeContext";
+import SidebarNav from "./SidebarNav";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1];
 
@@ -118,6 +118,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const [widgetOrder, setWidgetOrder] = useState(DEFAULT_WIDGET_ORDER);
   const [hiddenWidgets, setHiddenWidgets] = useState([]);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("home");
 
   const activeLogo = themeKey === "A" ? logoA : logoB;
   const activeIcon = themeKey === "A" ? iconA : iconB;
@@ -189,6 +190,20 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     );
   };
 
+  const handleSelectTab = (id) => {
+    setActiveTab(id);
+
+    if (id === "home") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    document.querySelector(`[data-widget="${id}"]`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  };
+
   const renderWidget = (key) => {
     if (hiddenWidgets.includes(key)) return null;
 
@@ -196,6 +211,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       return (
         <motion.article
           key="goals"
+          data-widget="goals"
           variants={cardVariants}
           className="flex min-w-0 flex-col justify-between gap-5 rounded-[24px] p-5 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:col-span-6 lg:p-6"
         >
@@ -300,6 +316,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       return (
         <motion.article
           key="budget"
+          data-widget="budget"
           variants={cardVariants}
           className="flex min-w-0 flex-col justify-between gap-5 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-5 [box-shadow:var(--card-shadow)] lg:col-span-6 lg:p-6"
         >
@@ -373,6 +390,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       return (
         <motion.article
           key="fact"
+          data-widget="fact"
           variants={cardVariants}
           className="flex min-w-0 flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-5 [box-shadow:var(--card-shadow)] lg:col-span-6 lg:p-6"
         >
@@ -411,6 +429,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       return (
         <motion.article
           key="alerts"
+          data-widget="alerts"
           variants={cardVariants}
           className="flex min-w-0 flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-5 [box-shadow:var(--card-shadow)] lg:col-span-6 lg:p-6"
         >
@@ -447,11 +466,12 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   return (
     <MotionConfig reducedMotion="user">
       <section
+        id="dashboard-top"
         data-theme={themeKey}
         aria-label="Tableau de bord RemindMe"
         className="righteous-regular min-h-dvh w-full max-w-[100vw] overflow-x-clip bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300"
       >
-        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-6 px-4 py-4 pb-10 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:gap-8 lg:px-6">
+        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-6 px-4 py-4 pb-10 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:gap-8 lg:px-6 lg:pl-[108px]">
           {/* ---------- Barre haute ---------- */}
           <header className="flex min-w-0 items-center justify-between gap-2">
             <a href="#top" className="inline-flex shrink-0 items-center">
@@ -487,16 +507,12 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                 <span className="h-5 w-5 rounded-full bg-[var(--accent-primary)] ring-2 ring-[var(--container-soft)] transition-colors duration-200" />
               </button>
 
-              {onLogoutClick ? (
-                <button
-                  type="button"
-                  onClick={onLogoutClick}
-                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3.5 text-[12px] text-[var(--hero-text)] transition-opacity hover:opacity-90 lg:h-11 lg:px-4 lg:text-[13px] ${FOCUS}`}
-                >
-                  <LogOut className="h-3.5 w-3.5 lg:h-4 lg:w-4" aria-hidden="true" />
-                  <span>Déconnexion</span>
-                </button>
-              ) : null}
+              <SidebarNav
+                activeTab={activeTab}
+                onSelectTab={handleSelectTab}
+                onLogoutClick={onLogoutClick}
+                mobileInHeader
+              />
             </div>
           </header>
 
