@@ -1,5 +1,12 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Target, Wallet, Lightbulb, BellRing } from "lucide-react";
+import {
+  ArrowRight,
+  Target,
+  Wallet,
+  Lightbulb,
+  BellRing,
+  LayoutDashboard,
+} from "lucide-react";
 import logoADark from "../assets/remindme-logo-A-dark.svg";
 import logoBDark from "../assets/remindme-logo-B-dark.svg";
 
@@ -19,6 +26,7 @@ export default function Footer({
   themeKey = "A",
   onLoginClick,
   onDiscoverClick,
+  onDashboardClick,
 }) {
   const activeLogoDark = themeKey === "A" ? logoADark : logoBDark;
   const currentYear = new Date().getFullYear();
@@ -91,8 +99,16 @@ export default function Footer({
             ))}
           </ul>
 
-          <div className="flex flex-col items-center gap-1 text-[12px] text-[var(--hero-muted)] lg:items-end lg:text-[13px]">
+          <div className="flex flex-col items-center gap-2 text-[12px] text-[var(--hero-muted)] lg:items-end lg:text-[13px]">
             <p>© {currentYear} RemindMe! — Tous droits réservés.</p>
+            <button
+              type="button"
+              onClick={onDashboardClick || (() => window.location.assign("/dashboard"))}
+              className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--hero-ring-track)] bg-[var(--hero-badge-bg)] px-3 py-1.5 text-[12px] text-[var(--hero-badge-text)] transition-all duration-150 hover:opacity-85 active:scale-[0.98] ${FOCUS}`}
+            >
+              <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Dashboard</span>
+            </button>
           </div>
         </div>
       </motion.div>

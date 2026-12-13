@@ -5,19 +5,31 @@ import Hero from "./components/Hero";
 import LoginPage from "./components/LoginPage";
 import RegisterPage from "./components/RegisterPage";
 import AuthTransition from "./components/AuthTransition";
+import AppIntro from "./components/AppIntro";
+import DashboardPage from "./components/DashboardPage";
 import { ThemeProvider } from "./context/ThemeContext";
 import "./index.css";
-import AppIntro from "./components/AppIntro";
 
 function AppRoutes() {
   const navigate = useNavigate();
   const location = useLocation();
   const [key, setKey] = useState(0);
   const [transitioning, setTransitioning] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
 
   const goHome = () => {
     navigate("/");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleLogin = ({ email }) => {
+    setUserEmail(email);
+    navigate("/dashboard");
+  };
+
+  const handleLogout = () => {
+    setUserEmail("");
+    navigate("/");
   };
 
   useEffect(() => {
@@ -39,16 +51,20 @@ function AppRoutes() {
   return (
     <AnimatePresence mode="wait">
       <Routes key={key}>
-        <Route path="/" element={<Hero onLoginClick={() => navigate("/login")} />} />
+        <Route
+          path="/"
+          element={<Hero onLoginClick={() => navigate("/login")} onDashboardClick={() => navigate("/dashboard")} />}
+        />
         <Route
           path="/login"
-          element={<LoginPage onBackClick={goHome} />}
+          element={<LoginPage onBackClick={goHome} onManualLogin={handleLogin} />}
         />
         <Route
           path="/inscription"
           element={<RegisterPage onBackClick={goHome} />}
         />
         <Route path="/register" element={<Navigate to="/inscription" replace />} />
+        <Route path="/dashboard" element={<DashboardPage userEmail={userEmail} onLogoutClick={handleLogout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <AuthTransition visible={transitioning} />

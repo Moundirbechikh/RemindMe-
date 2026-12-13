@@ -415,7 +415,7 @@ function FeatureCard({ Icon, title, text, mobileText, className = "" }) {
 /* ------------------------------------------------------------------ */
 /*  Corps du hero (page 1 + page 2)                                    */
 /* ------------------------------------------------------------------ */
-function HeroBody({ onLoginClick }) {
+function HeroBody({ onLoginClick, onDashboardClick }) {
   const { theme: themeKey, toggleTheme } = useTheme();
   const [showAlerts, setShowAlerts] = useState(false);
   const [distance, setDistance] = useState(0);
@@ -833,6 +833,7 @@ function HeroBody({ onLoginClick }) {
         themeKey={themeKey}
         onLoginClick={onLoginClick}
         onDiscoverClick={scrollToDiscover}
+        onDashboardClick={onDashboardClick}
       />
     </section>
   );
@@ -841,10 +842,13 @@ function HeroBody({ onLoginClick }) {
 /* ------------------------------------------------------------------ */
 /*  Hero : intro des logos puis corps                                  */
 /* ------------------------------------------------------------------ */
-function Hero({ onLoginClick }) {
+function Hero({ onLoginClick, onDashboardClick }) {
   return (
     <MotionConfig reducedMotion="user">
-      <HeroBody onLoginClick={onLoginClick} />
+      <HeroBody
+        onLoginClick={onLoginClick}
+        onDashboardClick={onDashboardClick}
+      />
     </MotionConfig>
   );
 }
