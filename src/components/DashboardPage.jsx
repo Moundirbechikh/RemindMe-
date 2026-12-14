@@ -10,10 +10,8 @@ import {
   Circle,
   Eye,
   EyeOff,
-  Lightbulb,
   Pencil,
   Plus,
-  RefreshCw,
   Target,
   TrendingUp,
 } from "lucide-react";
@@ -44,20 +42,8 @@ const INITIAL_TRANSACTIONS = [
   { id: 2, label: "Transport & café", amount: -1000, type: "out" },
 ];
 
-const DAILY_FACTS = [
-  {
-    category: "Science",
-    text: "Les pieuvres possèdent trois cœurs et du sang bleu.",
-  },
-  {
-    category: "Espace",
-    text: "Une journée sur Vénus est plus longue que son année entière.",
-  },
-  {
-    category: "Nature",
-    text: "Les dauphins dorment avec un seul hémisphère du cerveau à la fois.",
-  },
-];
+const DAILY_FACT =
+  "Les pieuvres possèdent trois cœurs et du sang bleu.";
 
 const INITIAL_ALERTS = [
   {
@@ -68,17 +54,16 @@ const INITIAL_ALERTS = [
   {
     id: 2,
     time: "08:30",
-    message: "Ta découverte du jour est prête dans le widget Curiosité.",
+    message: "Pense à vérifier tes objectifs prioritaires avant ce soir.",
   },
 ];
 
-const DEFAULT_WIDGET_ORDER = ["goals", "budget", "fact", "alerts"];
+const DEFAULT_WIDGET_ORDER = ["goals", "budget", "alerts"];
 
 const DEFAULT_WIDGET_SIZES = {
   goals: "normal",
   budget: "normal",
-  fact: "normal",
-  alerts: "normal",
+  alerts: "large",
 };
 
 const SIZE_OPTIONS = [
@@ -90,7 +75,6 @@ const SIZE_OPTIONS = [
 const WIDGET_LABELS = {
   goals: "Objectifs",
   budget: "Budget",
-  fact: "Curiosité",
   alerts: "Alertes",
 };
 
@@ -142,7 +126,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const [newGoalTitle, setNewGoalTitle] = useState("");
   const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
   const [amountInput, setAmountInput] = useState("");
-  const [factIndex, setFactIndex] = useState(0);
   const [alerts] = useState(INITIAL_ALERTS);
 
   const [widgetOrder, setWidgetOrder] = useState(DEFAULT_WIDGET_ORDER);
@@ -171,8 +154,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const balance =
     11420 + transactions.reduce((acc, item) => acc + item.amount, 0);
   const monthlyDelta = transactions.reduce((acc, item) => acc + item.amount, 0);
-
-  const currentFact = DAILY_FACTS[factIndex];
 
   const toggleGoal = (id) => {
     setGoals((prev) =>
@@ -205,10 +186,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       ...prev,
     ]);
     setAmountInput("");
-  };
-
-  const cycleFact = () => {
-    setFactIndex((prev) => (prev + 1) % DAILY_FACTS.length);
   };
 
   const moveWidget = (key, direction) => {
@@ -433,45 +410,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       );
     }
 
-    if (key === "fact") {
-      return (
-        <motion.article
-          key="fact"
-          data-widget="fact"
-          variants={cardVariants}
-          className={`flex min-w-0 flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] [box-shadow:var(--card-shadow)] transition-all duration-300 ${sizeClass}`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pending-bg)] text-[var(--pending-text)]">
-                <Lightbulb className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-[12px] text-[var(--accent-primary)]">
-                  Le saviez-vous ? · {currentFact.category}
-                </p>
-                <h2 className="text-[16px] leading-[22px]">Info du jour</h2>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={cycleFact}
-              aria-label="Changer l'anecdote"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] px-3 text-[25px] text-[var(--accent-primary)] transition-colors hover:bg-[var(--container-high)] ${FOCUS}`}
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Suivante</span>
-            </button>
-          </div>
-
-          <p className="text-[15px] leading-[23px] text-[var(--text-primary)]">
-            {currentFact.text}
-          </p>
-        </motion.article>
-      );
-    }
-
     if (key === "alerts") {
       return (
         <motion.article
@@ -518,7 +456,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
         aria-label="Tableau de bord RemindMe"
         className="righteous-regular min-h-dvh w-full max-w-[100vw] overflow-x-clip bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300"
       >
-        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-5 px-4 py-4 pb-10 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:gap-7 lg:px-6 lg:pl-[108px]">
+        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-6 px-4 py-4 pb-10 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:gap-8 lg:px-6 lg:pl-[108px]">
           {/* ---------- Barre haute ---------- */}
           <header className="flex min-w-0 items-center justify-between gap-2">
             <a href="#top" className="inline-flex shrink-0 items-center">
@@ -588,10 +526,23 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             </div>
           </header>
 
-          {/* ---------- Paragraphe simple au tout début ---------- */}
-          <p className="text-[35px] leading-[42px] text-[var(--text-primary)] lg:text-[27px] lg:leading-[26px]">
-            {username} savait tu ? {currentFact.text}
-          </p>
+          {/* ---------- Accroche : centrée sur mobile + unique info du jour ---------- */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: EASE_SMOOTH }}
+            className="flex flex-col items-center gap-2 py-2 text-center lg:items-start lg:gap-3 lg:py-2 lg:text-left"
+          >
+            <h1 className="text-[30px] leading-[36px] tracking-tight sm:text-[38px] sm:leading-[44px] lg:text-[52px] lg:leading-[56px]">
+              Bonjour{" "}
+              <span className="text-[var(--accent-primary)]">{username}</span>,
+              savais-tu ?
+            </h1>
+
+            <p className="max-w-[780px] text-[18px] leading-[26px] text-[var(--text-muted)] sm:text-[21px] sm:leading-[29px] lg:text-[26px] lg:leading-[34px]">
+              {DAILY_FACT}
+            </p>
+          </motion.div>
 
           {/* ---------- Panneau crayon : taille et placement ---------- */}
           {editMode ? (
@@ -600,7 +551,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                 Taille et emplacement des widgets
               </p>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {widgetOrder.map((key, index) => {
                   const isHidden = hiddenWidgets.includes(key);
                   const currentSize = widgetSizes[key] || "normal";
