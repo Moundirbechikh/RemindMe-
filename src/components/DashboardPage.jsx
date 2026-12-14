@@ -526,20 +526,18 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             </div>
           </header>
 
-          {/* ---------- Accroche : centrée sur mobile + unique info du jour ---------- */}
+          {/* ---------- Accroche grand format : centrée sur mobile + info du jour ---------- */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: EASE_SMOOTH }}
-            className="flex flex-col items-center gap-2 py-2 text-center lg:items-start lg:gap-3 lg:py-2 lg:text-left"
+            className="flex min-h-[230px] flex-col items-center justify-center gap-4 py-5 text-center lg:min-h-0 lg:items-start lg:justify-start lg:gap-3 lg:py-2 lg:text-left"
           >
-            <h1 className="text-[30px] leading-[36px] tracking-tight sm:text-[38px] sm:leading-[44px] lg:text-[52px] lg:leading-[56px]">
-              Bonjour{" "}
-              <span className="text-[var(--accent-primary)]">{username}</span>,
-              savais-tu ?
+            <h1 className="text-[40px] leading-[45px] tracking-tight sm:text-[46px] sm:leading-[52px] lg:text-[52px] lg:leading-[56px]">
+              Bonjour {username}, savais-tu ?
             </h1>
 
-            <p className="max-w-[780px] text-[18px] leading-[26px] text-[var(--text-muted)] sm:text-[21px] sm:leading-[29px] lg:text-[26px] lg:leading-[34px]">
+            <p className="max-w-[780px] text-[22px] leading-[30px] text-[var(--text-muted)] sm:text-[24px] sm:leading-[32px] lg:text-[26px] lg:leading-[34px]">
               {DAILY_FACT}
             </p>
           </motion.div>
