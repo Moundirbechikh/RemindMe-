@@ -10,9 +10,7 @@ import {
   Circle,
   Clock,
   Flame,
-  GripVertical,
   Layers,
-  Maximize2,
   Pause,
   Pencil,
   Play,
@@ -38,6 +36,17 @@ const FOCUS =
 
 const RING_RADIUS = 40;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+/* Largeur moyenne d'un caractère en "em" pour Righteous (large) : sert à
+   calculer la plus grande police qui tient dans la largeur disponible. */
+const CHAR_W = 0.66;
+
+/* Hauteur commune des champs et boutons de formulaire dans les widgets */
+const FORM_H = 36;
+
+/* Espace entre widgets (lignes, colonnes empilées) : valeur unique pour que
+   la hauteur d'une pile soit calculable exactement. */
+const GRID_GAP = 12;
 
 const DAILY_FACT = "Les pieuvres possèdent trois cœurs et du sang bleu.";
 
@@ -66,122 +75,142 @@ const INITIAL_ALERTS = [
   },
 ];
 
-/* Bornes Min / Max en pixels : autorise des formats carrés compacts dès 135x135px */
+/* Bornes Min / Max très compactes dès 105x105px pour loger 2 à 3 widgets sur une même ligne */
 const WIDGET_SPECS = {
   goals: {
     type: "goals",
     title: "Objectifs du jour",
     subtitle: "Progression & liste de tâches",
     Icon: Target,
-    minW: 135,
+    minW: 105,
     maxW: 960,
-    minH: 135,
+    minH: 105,
     maxH: 560,
-    defaultW: 165,
-    defaultH: 165,
+    defaultW: 140,
+    defaultH: 140,
   },
   budget: {
     type: "budget",
     title: "Budget & Solde",
     subtitle: "Solde, entrées & sorties rapides",
     Icon: TrendingUp,
-    minW: 135,
+    minW: 105,
     maxW: 960,
-    minH: 135,
+    minH: 105,
     maxH: 520,
-    defaultW: 165,
-    defaultH: 165,
+    defaultW: 140,
+    defaultH: 140,
   },
   alerts: {
     type: "alerts",
     title: "Alertes utiles",
     subtitle: "Rappels et notifications du jour",
     Icon: BellRing,
-    minW: 145,
+    minW: 115,
     maxW: 1120,
-    minH: 130,
+    minH: 105,
     maxH: 520,
-    defaultW: 360,
-    defaultH: 160,
+    defaultW: 320,
+    defaultH: 150,
   },
   focus: {
     type: "focus",
     title: "Minuteur Focus",
     subtitle: "Chrono 25 min pour concentration",
     Icon: Clock,
-    minW: 135,
+    minW: 105,
     maxW: 720,
-    minH: 135,
+    minH: 105,
     maxH: 360,
-    defaultW: 190,
-    defaultH: 155,
+    defaultW: 150,
+    defaultH: 130,
   },
   note: {
     type: "note",
     title: "Mémo rapide",
     subtitle: "Bloc-notes instantané",
     Icon: StickyNote,
-    minW: 145,
+    minW: 115,
     maxW: 840,
-    minH: 135,
+    minH: 110,
     maxH: 420,
-    defaultW: 260,
-    defaultH: 190,
+    defaultW: 220,
+    defaultH: 170,
   },
   streak: {
     type: "streak",
     title: "Série active",
     subtitle: "Régularité des jours consécutifs",
     Icon: Flame,
-    minW: 135,
+    minW: 105,
     maxW: 720,
-    minH: 135,
+    minH: 105,
     maxH: 340,
-    defaultW: 170,
-    defaultH: 155,
+    defaultW: 140,
+    defaultH: 130,
   },
   mood: {
     type: "mood",
     title: "Humeur du jour",
     subtitle: "Suivi rapide de ton énergie",
     Icon: Smile,
-    minW: 140,
+    minW: 110,
     maxW: 720,
-    minH: 135,
+    minH: 105,
     maxH: 360,
-    defaultW: 210,
-    defaultH: 170,
+    defaultW: 170,
+    defaultH: 145,
   },
 };
 
 const CATALOG_LIST = Object.values(WIDGET_SPECS);
 
-/* Structure par lignes (rows) :
-   - Ligne 1 : 2 widgets carrés côte à côte (Objectifs + Budget)
-   - Ligne 2 : Alertes
-   - Ligne 3 : Chrono centré (largeur non maximale)
-   Par défaut, `topRightSlot: false` sur desktop pour garder la zone top-right vide et laisser le titre prendre toute la largeur.
+/* Structure du tableau :
+   rows  → lignes (côte à côte, centrées)
+   cells → colonnes d'une ligne
+   items → widgets empilés verticalement dans une colonne
+
+   Exemple de la maquette : 1 ligne, 2 colonnes
+   - colonne 1 : 2 widgets carrés empilés
+   - colonne 2 : 1 widget vertical (il prend automatiquement la hauteur de la pile)
 */
 const INITIAL_ROWS = [
   {
     id: "row-1",
-    slot: "main",
-    items: [
-      { id: "w-goals", type: "goals", width: 165, height: 165 },
-      { id: "w-budget", type: "budget", width: 165, height: 165 },
+    cells: [
+      {
+        id: "cell-1",
+        items: [{ id: "w-goals", type: "goals", width: 145, height: 145 }],
+      },
+      {
+        id: "cell-2",
+        items: [{ id: "w-budget", type: "budget", width: 145, height: 145 }],
+      },
     ],
   },
   {
     id: "row-2",
-    slot: "main",
-    items: [{ id: "w-alerts", type: "alerts", width: 360, height: 160 }],
+    cells: [
+      {
+        id: "cell-3",
+        items: [{ id: "w-alerts", type: "alerts", width: 320, height: 150 }],
+      },
+    ],
   },
   {
     id: "row-3",
-    slot: "main",
-    items: [{ id: "w-focus", type: "focus", width: 190, height: 155 }],
+    cells: [
+      {
+        id: "cell-4",
+        items: [{ id: "w-focus", type: "focus", width: 165, height: 135 }],
+      },
+    ],
   },
 ];
+
+/* ------------------------------------------------------------------ */
+/*  Utilitaires                                                        */
+/* ------------------------------------------------------------------ */
 
 function formatUsername(userEmail) {
   if (!userEmail) return "Moundir";
@@ -193,6 +222,212 @@ function formatUsername(userEmail) {
 function clamp(val, min, max) {
   return Math.min(max, Math.max(min, val));
 }
+
+function uid(prefix) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/* Plus grande taille de police (px) qui tient dans availW sans déborder */
+function fitFont(text, availW, maxPx, minPx = 12, extraEm = 0) {
+  const em = Math.max(1, String(text).length) * CHAR_W + extraEm;
+  return clamp(Math.floor(availW / em), minPx, maxPx);
+}
+
+/* Toutes les mesures typographiques et d'espacement d'un widget,
+   déduites de sa largeur et de sa hauteur.
+   La taille du texte grandit doucement (×1.55 maximum) pour rester
+   raisonnable même sur un très grand widget. */
+function getMetrics(width, height, isPreview) {
+  if (isPreview) {
+    return {
+      mini: false,
+      medium: false,
+      large: false,
+      stack: false,
+      pad: 16,
+      gap: 10,
+      hero: 30,
+      label: 12,
+      body: 13,
+      ring: 54,
+      ctl: 30,
+    };
+  }
+
+  const raw = Math.min(width / 190, height / 150);
+  const fs = raw <= 1 ? clamp(raw, 0.82, 1) : Math.min(1.55, 1 + (raw - 1) * 0.38);
+
+  /* "Mini" = petit carré ou bande très basse. Un widget haut et étroit
+     garde son contenu complet. */
+  const mini = height <= 145 || (width <= 155 && height <= 175);
+  const medium = !mini && (width >= 250 || height >= 210);
+  const large = !mini && width >= 360 && height >= 230;
+
+  return {
+    mini,
+    medium,
+    large,
+    stack: !mini && height >= 190,
+    pad: mini ? 8 : clamp(Math.round(12 + fs * 4), 14, 22),
+    gap: mini ? 4 : clamp(Math.round(6 + fs * 3), 8, 12),
+    hero: Math.min(Math.round(26 * fs), Math.round(height * 0.26), 42),
+    label: clamp(Math.round(11 * fs), 10, 15),
+    body: clamp(Math.round(12 * fs), 11, 16),
+    ring: clamp(Math.round(46 * fs), 44, 76),
+    ctl: clamp(Math.round(28 * fs), 28, 40),
+  };
+}
+
+/* ---- Structure lignes / colonnes ---- */
+
+function cellWidth(cell) {
+  return Math.max(...cell.items.map((it) => it.width));
+}
+
+function cellHeight(cell) {
+  return (
+    cell.items.reduce((sum, it) => sum + it.height, 0) +
+    GRID_GAP * (cell.items.length - 1)
+  );
+}
+
+/* Hauteur de la plus haute pile (colonne de 2+ widgets) d'une ligne, 0 s'il n'y en a pas */
+function rowStackHeight(row) {
+  return row.cells.reduce(
+    (max, cell) => (cell.items.length > 1 ? Math.max(max, cellHeight(cell)) : max),
+    0
+  );
+}
+
+function pruneRows(rows) {
+  return rows
+    .map((r) => ({ ...r, cells: r.cells.filter((c) => c.items.length > 0) }))
+    .filter((r) => r.cells.length > 0);
+}
+
+function removeFromRows(rows, id) {
+  return pruneRows(
+    rows.map((r) => ({
+      ...r,
+      cells: r.cells.map((c) => ({
+        ...c,
+        items: c.items.filter((it) => it.id !== id),
+      })),
+    }))
+  );
+}
+
+function findInRows(rows, id) {
+  for (let r = 0; r < rows.length; r += 1) {
+    for (let c = 0; c < rows[r].cells.length; c += 1) {
+      const i = rows[r].cells[c].items.findIndex((it) => it.id === id);
+      if (i >= 0) return { rowIdx: r, cellIdx: c, itemIdx: i };
+    }
+  }
+  return null;
+}
+
+/* Zone visée pendant un glisser-déposer sur un widget :
+   bord gauche / droit / haut / bas, ou centre (= échange) */
+function getDropZone(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const fx = (e.clientX - rect.left) / Math.max(1, rect.width);
+  const fy = (e.clientY - rect.top) / Math.max(1, rect.height);
+  const [zone, dist] = [
+    ["left", fx],
+    ["right", 1 - fx],
+    ["top", fy],
+    ["bottom", 1 - fy],
+  ].reduce((a, b) => (b[1] < a[1] ? b : a));
+  return dist <= 0.28 ? zone : "center";
+}
+
+function zoneOverlayStyle(zone) {
+  const inset = 4;
+  switch (zone) {
+    case "left":
+      return { left: inset, top: inset, bottom: inset, width: `calc(50% - ${inset}px)` };
+    case "right":
+      return { right: inset, top: inset, bottom: inset, width: `calc(50% - ${inset}px)` };
+    case "top":
+      return { top: inset, left: inset, right: inset, height: `calc(50% - ${inset}px)` };
+    case "bottom":
+      return { bottom: inset, left: inset, right: inset, height: `calc(50% - ${inset}px)` };
+    default:
+      return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Petits composants de présentation                                  */
+/* ------------------------------------------------------------------ */
+
+function Badge({ Icon, children, tone = "light", size = 11 }) {
+  const tones = {
+    dark: "bg-[var(--hero-badge-bg)] text-[var(--hero-badge-text)]",
+    light: "bg-[var(--container-high)] text-[var(--accent-primary)]",
+    warm: "bg-[var(--pending-bg)] text-[var(--pending-text)]",
+  };
+
+  return (
+    <span
+      style={{
+        fontSize: size,
+        paddingInline: Math.round(size * 0.75),
+        paddingBlock: Math.round(size * 0.3),
+      }}
+      className={`inline-flex w-fit shrink-0 items-center gap-[0.4em] rounded-full leading-none ${tones[tone]}`}
+    >
+      <Icon style={{ width: size + 1, height: size + 1 }} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+/* Valeur unique, centrée, pour les widgets au format minimum */
+function MiniValue({ size, children }) {
+  return (
+    <div className="flex h-full w-full items-center justify-center text-center">
+      <p
+        style={{ fontSize: size, lineHeight: 1 }}
+        className="whitespace-nowrap tabular-nums tracking-tight"
+      >
+        {children}
+      </p>
+    </div>
+  );
+}
+
+function Unit({ children }) {
+  return (
+    <span className="ml-[0.2em] text-[0.5em] tracking-normal opacity-60">
+      {children}
+    </span>
+  );
+}
+
+/* Poignée d'angle discrète (deux traits diagonaux) */
+function CornerGrip({ className = "" }) {
+  return (
+    <svg
+      viewBox="0 0 12 12"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M11 3 3 11M11 7.5 7.5 11"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Page                                                               */
+/* ------------------------------------------------------------------ */
 
 export default function DashboardPage({ userEmail, onLogoutClick }) {
   const { theme: themeKey, toggleTheme } = useTheme();
@@ -208,28 +443,41 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const [focusSeconds, setFocusSeconds] = useState(25 * 60);
   const [focusRunning, setFocusRunning] = useState(false);
   const [quickNote, setQuickNote] = useState(
-    "Tester l'agencement par lignes et la taille dynamique du texte."
+    "Tester l'agencement libre et la taille dynamique du texte."
   );
   const [streakDays, setStreakDays] = useState(12);
   const [streakCheckedToday, setStreakCheckedToday] = useState(false);
   const [selectedMood, setSelectedMood] = useState("Motivé");
 
-  /* État des lignes, de l'édition et du catalogue */
+  /* État des lignes, du bloc Bonjour modulable sur desktop, et de l'édition */
   const [rows, setRows] = useState(INITIAL_ROWS);
+  const [headerDesktopWidthPct, setHeaderDesktopWidthPct] = useState(100); // min 50%, max 100%
+  const [headerDesktopWidgets, setHeaderDesktopWidgets] = useState([]); // widgets placés à droite du Bonjour sur desktop
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 1024 : true
+  );
+
   const [editMode, setEditMode] = useState(false);
   const [catalogScreenOpen, setCatalogScreenOpen] = useState(false);
-  const [draggedMeta, setDraggedMeta] = useState(null); // { widgetId, fromRowId }
-  const [dragOverTarget, setDragOverTarget] = useState(null); // { rowId, widgetId? }
+  const [draggedMeta, setDraggedMeta] = useState(null); // { widgetId, source: "row" | "headerRight", rowId? }
+  const [dragOverTarget, setDragOverTarget] = useState(null); // { widgetId, zone } | { rowId } | { zone: "headerRight" }
   const [resizingId, setResizingId] = useState(null);
   const [notice, setNotice] = useState(null);
 
   const [activeTab, setActiveTab] = useState("home");
   const [showFullLogoDesktop, setShowFullLogoDesktop] = useState(false);
-  const mainBoardRef = useRef(null);
+  const boardRef = useRef(null);
+  const headerBandRef = useRef(null);
 
   const pushNotice = (text, tone = "info") => {
     setNotice({ id: Date.now(), text, tone });
   };
+
+  useEffect(() => {
+    const onResize = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -305,12 +553,12 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   };
 
   const getBoardWidth = () => {
-    const el = mainBoardRef.current;
-    if (!el) return 900;
-    return Math.max(240, el.getBoundingClientRect().width);
+    const el = boardRef.current;
+    if (!el) return 960;
+    return Math.max(220, el.getBoundingClientRect().width);
   };
 
-  /* Ajoute un widget dans une nouvelle ligne dédiée */
+  /* Ajoute un widget sur une nouvelle ligne */
   const addWidgetToBoard = (type, customSize = null) => {
     const spec = WIDGET_SPECS[type];
     if (!spec) return;
@@ -338,32 +586,53 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
 
     setRows((prev) => [
       ...prev,
-      {
-        id: `row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        slot: "main",
-        items: [newItem],
-      },
+      { id: uid("row"), cells: [{ id: uid("cell"), items: [newItem] }] },
     ]);
 
     pushNotice(`"${spec.title}" ajouté sur une nouvelle ligne.`, "info");
   };
 
-  /* Supprime un widget et nettoie la ligne si elle devient vide */
-  const removeWidgetFromBoard = (rowId, widgetId) => {
-    setRows((prev) =>
-      prev
-        .map((r) =>
-          r.id === rowId
-            ? { ...r, items: r.items.filter((it) => it.id !== widgetId) }
-            : r
-        )
-        .filter((r) => r.items.length > 0)
-    );
+  /* Supprime un widget (jamais le bloc Bonjour) */
+  const removeWidgetFromBoard = (widgetId) => {
+    setRows((prev) => removeFromRows(prev, widgetId));
+    setHeaderDesktopWidgets((prev) => prev.filter((it) => it.id !== widgetId));
     pushNotice("Widget retiré.", "info");
   };
 
-  /* Redimensionnement libre : droite/bas = agrandir, gauche/haut = rétrécir */
-  const startResizePointer = (e, rowId, item) => {
+  /* Redimensionne le bloc "Bonjour Moundir, savais-tu ?" sur DESKTOP uniquement (min 50%, max 100%) */
+  const startResizeHeaderDesktop = (e) => {
+    if (!editMode || !isDesktop) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const bandEl = headerBandRef.current;
+    const bandW = bandEl ? bandEl.getBoundingClientRect().width : 960;
+    const startX = e.clientX;
+    const startPct = headerDesktopWidthPct;
+
+    setResizingId("header-bonjour");
+
+    const onMove = (moveEv) => {
+      const dx = moveEv.clientX - startX;
+      const deltaPct = (dx / Math.max(1, bandW)) * 100;
+      const nextPct = clamp(Math.round(startPct + deltaPct), 50, 100);
+      setHeaderDesktopWidthPct(nextPct);
+    };
+
+    const onUp = () => {
+      setResizingId(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  /* Redimensionne un widget : droite/bas = agrandir, gauche/haut = rétrécir.
+     - dans une pile, la largeur est commune à toute la colonne
+     - un widget qui prend la hauteur de la pile ne change que de largeur */
+  const startResizeWidget = (e, item, size) => {
     if (!editMode) return;
     e.preventDefault();
     e.stopPropagation();
@@ -371,8 +640,9 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     const spec = WIDGET_SPECS[item.type] || WIDGET_SPECS.goals;
     const startX = e.clientX;
     const startY = e.clientY;
-    const baseW = item.width;
-    const baseH = item.height;
+    const baseW = size?.width ?? item.width;
+    const baseH = size?.height ?? item.height;
+    const stretched = !!size?.stretched;
     const boardW = getBoardWidth();
 
     let hitMsg = "";
@@ -393,24 +663,45 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
         hitMsg = `Largeur min (${spec.minW}px) atteinte.`;
       } else if (rawW > effectiveMaxW) {
         hitMsg = `Largeur max (${effectiveMaxW}px) atteinte.`;
-      } else if (rawH < spec.minH) {
+      } else if (!stretched && rawH < spec.minH) {
         hitMsg = `Hauteur min (${spec.minH}px) atteinte.`;
-      } else if (rawH > spec.maxH) {
+      } else if (!stretched && rawH > spec.maxH) {
         hitMsg = `Hauteur max (${spec.maxH}px) atteinte.`;
       } else {
         hitMsg = "";
       }
 
       setRows((prev) =>
-        prev.map((r) => {
-          if (r.id !== rowId) return r;
-          return {
-            ...r,
-            items: r.items.map((it) =>
-              it.id === item.id ? { ...it, width: nextW, height: nextH } : it
-            ),
-          };
-        })
+        prev.map((r) => ({
+          ...r,
+          cells: r.cells.map((c) => {
+            if (!c.items.some((it) => it.id === item.id)) return c;
+            const isStack = c.items.length > 1;
+            return {
+              ...c,
+              items: c.items.map((it) => {
+                if (it.id === item.id) {
+                  return {
+                    ...it,
+                    width: nextW,
+                    height: stretched ? it.height : nextH,
+                  };
+                }
+                if (isStack) {
+                  const sp = WIDGET_SPECS[it.type] || WIDGET_SPECS.goals;
+                  return { ...it, width: clamp(nextW, sp.minW, sp.maxW) };
+                }
+                return it;
+              }),
+            };
+          }),
+        }))
+      );
+
+      setHeaderDesktopWidgets((prev) =>
+        prev.map((it) =>
+          it.id === item.id ? { ...it, width: nextW, height: nextH } : it
+        )
       );
     };
 
@@ -425,161 +716,196 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     window.addEventListener("pointerup", onUp);
   };
 
-  /* Déplacement fluide : échanger avec un widget (même ligne ou autre ligne) ou placer dans une ligne */
-  const handleWidgetDragStart = (e, widgetId, fromRowId) => {
+  /* Déplacement / échange de widgets */
+  const handleWidgetDragStart = (e, widgetId, source, rowId = null) => {
     if (!editMode) {
       e.preventDefault();
       return;
     }
-    setDraggedMeta({ widgetId, fromRowId });
+    setDraggedMeta({ widgetId, source, rowId });
     e.dataTransfer.setData("text/plain", widgetId);
     e.dataTransfer.effectAllowed = "move";
   };
 
-  const handleDropOnWidget = (e, targetRowId, targetWidgetId) => {
+  const resetDrag = () => {
+    setDraggedMeta(null);
+    setDragOverTarget(null);
+  };
+
+  const extractWidgetById = (id) => {
+    const pos = findInRows(rows, id);
+    if (pos) return rows[pos.rowIdx].cells[pos.cellIdx].items[pos.itemIdx];
+    return headerDesktopWidgets.find((it) => it.id === id) || null;
+  };
+
+  /* Place `moving` contre un bord de `target` :
+     - haut / bas  → il rejoint la colonne du widget (pile verticale)
+     - gauche / droite → nouvelle colonne dans la même ligne (ou nouvelle ligne si ça ne tient pas) */
+  const placeNextTo = (moving, target, zone) => {
+    /* Cible dans la zone à droite du bloc Bonjour (desktop) */
+    if (headerDesktopWidgets.some((it) => it.id === target.id)) {
+      const before = zone === "left" || zone === "top";
+      const rest = headerDesktopWidgets.filter((it) => it.id !== moving.id);
+      const idx = rest.findIndex((it) => it.id === target.id);
+      const next = [...rest];
+      next.splice(before ? idx : idx + 1, 0, moving);
+      setRows((prev) => removeFromRows(prev, moving.id));
+      setHeaderDesktopWidgets(next);
+      return;
+    }
+
+    const cleaned = removeFromRows(rows, moving.id);
+    const pos = findInRows(cleaned, target.id);
+    if (!pos) return;
+
+    const next = cleaned.map((r) => ({
+      ...r,
+      cells: r.cells.map((c) => ({ ...c, items: [...c.items] })),
+    }));
+    const { rowIdx, cellIdx, itemIdx } = pos;
+    const row = next[rowIdx];
+    const cell = row.cells[cellIdx];
+
+    if (zone === "top" || zone === "bottom") {
+      cell.items.splice(zone === "top" ? itemIdx : itemIdx + 1, 0, moving);
+      setRows(next);
+    } else {
+      const boardW = getBoardWidth();
+      const usedW =
+        row.cells.reduce((s, c) => s + cellWidth(c), 0) +
+        GRID_GAP * (row.cells.length - 1);
+
+      if (usedW + GRID_GAP + moving.width <= boardW + 24) {
+        row.cells.splice(zone === "left" ? cellIdx : cellIdx + 1, 0, {
+          id: uid("cell"),
+          items: [moving],
+        });
+      } else {
+        next.splice(rowIdx + 1, 0, {
+          id: uid("row"),
+          cells: [{ id: uid("cell"), items: [moving] }],
+        });
+      }
+      setRows(next);
+    }
+
+    setHeaderDesktopWidgets((prev) => prev.filter((it) => it.id !== moving.id));
+  };
+
+  const handleDropOnWidget = (e, targetWidgetId) => {
     if (!editMode || !draggedMeta) return;
     e.preventDefault();
     e.stopPropagation();
 
-    const { widgetId: srcId, fromRowId: srcRowId } = draggedMeta;
-    if (srcId === targetWidgetId) {
-      setDraggedMeta(null);
-      setDragOverTarget(null);
+    const zone = getDropZone(e);
+    const srcItem = extractWidgetById(draggedMeta.widgetId);
+    const dstItem = extractWidgetById(targetWidgetId);
+
+    if (!srcItem || !dstItem || srcItem.id === dstItem.id) {
+      resetDrag();
       return;
     }
 
-    setRows((prev) => {
-      let srcItem = null;
-      let targetItem = null;
+    if (zone === "center") {
+      const swapFn = (it) => {
+        if (it.id === srcItem.id) return dstItem;
+        if (it.id === dstItem.id) return srcItem;
+        return it;
+      };
 
-      for (const r of prev) {
-        for (const it of r.items) {
-          if (it.id === srcId) srcItem = it;
-          if (it.id === targetWidgetId) targetItem = it;
-        }
-      }
+      setRows((prev) =>
+        prev.map((r) => ({
+          ...r,
+          cells: r.cells.map((c) => ({ ...c, items: c.items.map(swapFn) })),
+        }))
+      );
+      setHeaderDesktopWidgets((prev) => prev.map(swapFn));
+      pushNotice("Widgets échangés.", "info");
+    } else {
+      placeNextTo(srcItem, dstItem, zone);
+      pushNotice("Widget déplacé.", "info");
+    }
 
-      if (!srcItem || !targetItem) return prev;
-
-      /* Échange (swap) fluide entre les deux widgets */
-      return prev.map((r) => ({
-        ...r,
-        items: r.items.map((it) => {
-          if (it.id === srcId) return targetItem;
-          if (it.id === targetWidgetId) return srcItem;
-          return it;
-        }),
-      }));
-    });
-
-    setDraggedMeta(null);
-    setDragOverTarget(null);
-    pushNotice("Widgets échangés.", "info");
+    resetDrag();
   };
 
-  /* Déposer un widget dans une ligne (ou côte à côte si la place le permet) */
+  /* Déposer dans une ligne existante (nouvelle colonne si la place le permet, sinon nouvelle ligne) */
   const handleDropOnRow = (e, targetRowId) => {
     if (!editMode || !draggedMeta) return;
     e.preventDefault();
     e.stopPropagation();
 
-    const { widgetId: srcId, fromRowId: srcRowId } = draggedMeta;
+    const movingItem = extractWidgetById(draggedMeta.widgetId);
+    if (!movingItem) return;
+
+    const targetRow = rows.find((r) => r.id === targetRowId);
+    if (!targetRow) return;
+
+    const alreadyInTarget = targetRow.cells.some((c) =>
+      c.items.some((it) => it.id === movingItem.id)
+    );
+    if (alreadyInTarget) {
+      resetDrag();
+      return;
+    }
+
     const boardW = getBoardWidth();
+    const usedW =
+      targetRow.cells.reduce((s, c) => s + cellWidth(c), 0) +
+      GRID_GAP * targetRow.cells.length;
+    const fits = usedW + movingItem.width <= boardW + 24;
 
-    setRows((prev) => {
-      const srcRow = prev.find((r) => r.id === srcRowId);
-      const targetRow = prev.find((r) => r.id === targetRowId);
-      if (!srcRow || !targetRow) return prev;
+    const cleaned = removeFromRows(rows, movingItem.id);
+    let next;
 
-      const movingItem = srcRow.items.find((it) => it.id === srcId);
-      if (!movingItem) return prev;
-
-      if (srcRowId === targetRowId) return prev;
-
-      const targetUsedW = targetRow.items.reduce((acc, it) => acc + it.width, 0);
-      const gapCost = targetRow.items.length * 16;
-
-      /* Si la ligne cible a assez de place, on place côte à côte ; sinon on crée une nouvelle ligne */
-      if (targetUsedW + gapCost + movingItem.width <= boardW) {
-        return prev
-          .map((r) => {
-            if (r.id === srcRowId) {
-              return { ...r, items: r.items.filter((it) => it.id !== srcId) };
+    if (fits) {
+      next = cleaned.map((r) =>
+        r.id === targetRowId
+          ? {
+              ...r,
+              cells: [...r.cells, { id: uid("cell"), items: [movingItem] }],
             }
-            if (r.id === targetRowId) {
-              return { ...r, items: [...r.items, movingItem] };
-            }
-            return r;
-          })
-          .filter((r) => r.items.length > 0);
-      }
+          : r
+      );
+    } else {
+      const idx = cleaned.findIndex((r) => r.id === targetRowId);
+      next = [...cleaned];
+      next.splice(Math.max(0, idx + 1), 0, {
+        id: uid("row"),
+        cells: [{ id: uid("cell"), items: [movingItem] }],
+      });
+    }
 
-      const remaining = prev
-        .map((r) =>
-          r.id === srcRowId
-            ? { ...r, items: r.items.filter((it) => it.id !== srcId) }
-            : r
-        )
-        .filter((r) => r.items.length > 0);
-
-      const targetIdx = remaining.findIndex((r) => r.id === targetRowId);
-      const newRow = {
-        id: `row-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        slot: targetRow.slot || "main",
-        items: [movingItem],
-      };
-
-      const copy = [...remaining];
-      copy.splice(Math.max(0, targetIdx + 1), 0, newRow);
-      return copy;
-    });
-
-    setDraggedMeta(null);
-    setDragOverTarget(null);
+    setRows(next);
+    setHeaderDesktopWidgets((prev) =>
+      prev.filter((it) => it.id !== movingItem.id)
+    );
+    resetDrag();
   };
 
-  /* Déplacer un widget vers le slot top-right sur desktop */
-  const handleDropTopRightSlot = (e) => {
-    if (!editMode || !draggedMeta) return;
+  /* Déposer à droite du bloc Bonjour sur desktop */
+  const handleDropOnHeaderRightDesktop = (e) => {
+    if (!editMode || !draggedMeta || !isDesktop) return;
     e.preventDefault();
     e.stopPropagation();
 
-    const { widgetId: srcId, fromRowId: srcRowId } = draggedMeta;
+    const movingItem = extractWidgetById(draggedMeta.widgetId);
+    if (!movingItem) return;
 
-    setRows((prev) => {
-      const srcRow = prev.find((r) => r.id === srcRowId);
-      const movingItem = srcRow?.items.find((it) => it.id === srcId);
-      if (!movingItem) return prev;
+    if (headerDesktopWidgets.some((it) => it.id === movingItem.id)) {
+      resetDrag();
+      return;
+    }
 
-      const withoutSrc = prev
-        .map((r) =>
-          r.id === srcRowId
-            ? { ...r, items: r.items.filter((it) => it.id !== srcId) }
-            : r
-        )
-        .filter((r) => r.items.length > 0);
+    setRows((prev) => removeFromRows(prev, movingItem.id));
+    setHeaderDesktopWidgets((prev) => [...prev, movingItem]);
 
-      const existingTop = withoutSrc.find((r) => r.slot === "topRight");
-      if (existingTop) {
-        return withoutSrc.map((r) =>
-          r.slot === "topRight"
-            ? { ...r, items: [...r.items, movingItem] }
-            : r
-        );
-      }
+    /* Si le bloc Bonjour était à 100%, on le passe à 50% pour laisser la place à droite */
+    if (headerDesktopWidthPct > 80) {
+      setHeaderDesktopWidthPct(50);
+    }
 
-      return [
-        {
-          id: `row-topright-${Date.now()}`,
-          slot: "topRight",
-          items: [movingItem],
-        },
-        ...withoutSrc,
-      ];
-    });
-
-    setDraggedMeta(null);
-    setDragOverTarget(null);
+    resetDrag();
   };
 
   const handleSelectTab = (id) => {
@@ -594,75 +920,79 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     });
   };
 
-  /* Contenu et taille d'écriture proportionnels à width & height */
+  /* ---------------------------------------------------------------- */
+  /*  Contenu d'un widget : toutes les tailles dérivent de width/height */
+  /* ---------------------------------------------------------------- */
   const renderWidgetInner = (type, width, height, isPreview = false) => {
-    const scale = isPreview
-      ? 1
-      : clamp(Math.min(width / 220, height / 170), 0.72, 1.55);
+    const m = getMetrics(width, height, isPreview);
+    const innerW = width - m.pad * 2;
+    const canForm = !isPreview && m.medium && height >= 175 && width >= 210;
 
-    const heroFontSize = isPreview ? 24 : Math.round(24 * scale);
-    const labelFontSize = isPreview ? 11 : Math.max(10, Math.round(11 * scale));
-    const bodyFontSize = isPreview ? 12 : Math.max(11, Math.round(12 * scale));
+    /* Taille de la valeur unique d'un widget minimum : proportionnelle au
+       plus petit côté, plafonnée pour rester raisonnable */
+    const miniMax = clamp(Math.round(Math.min(width, height) * 0.3), 14, 40);
+    const miniSize = (text, extraEm = 0) =>
+      fitFont(text, innerW, miniMax, 14, extraEm);
 
-    const isTinySquare = !isPreview && width <= 185 && height <= 185;
-    const isMedium = !isPreview && !isTinySquare && (width >= 260 || height >= 220);
-
-    /* 1. OBJECTIFS */
+    /* ---------------- OBJECTIFS ---------------- */
     if (type === "goals") {
-      if (isTinySquare) {
-        return (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center">
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="opacity-80"
-            >
-              Objectifs
-            </span>
-            <p
-              style={{ fontSize: `${heroFontSize}px`, lineHeight: 1.05 }}
-              className="tabular-nums"
-            >
-              {percent}%
-            </p>
-          </div>
-        );
+      const percentText = `${percent}%`;
+
+      if (m.mini) {
+        return <MiniValue size={miniSize(percentText)}>{percentText}</MiniValue>;
       }
+
+      const heroSize = fitFont(
+        percentText,
+        innerW - m.ring - m.gap,
+        m.hero,
+        16
+      );
+      const rowH = Math.round(m.body * 2.2);
+      const fixed =
+        m.pad * 2 +
+        Math.round(m.label * 2) +
+        Math.max(m.ring, Math.round(heroSize * 1.1 + m.label * 1.4)) +
+        m.gap * 2 +
+        (canForm ? FORM_H + m.gap : 0);
+      const visibleGoals = isPreview
+        ? 0
+        : clamp(Math.floor((height - fixed + 4) / (rowH + 4)), 0, goals.length);
 
       return (
         <>
           <div className="flex items-center justify-between gap-2">
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--hero-badge-bg)] px-2.5 py-1 text-[var(--hero-badge-text)]"
-            >
-              <Target className="h-3.5 w-3.5" aria-hidden="true" />
+            <Badge Icon={Target} tone="dark" size={m.label}>
               Objectifs
-            </span>
+            </Badge>
             <span
-              style={{ fontSize: `${labelFontSize}px` }}
+              style={{ fontSize: m.label }}
               className="tabular-nums text-[var(--hero-muted)]"
             >
               {doneCount}/{totalCount}
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-3">
-            <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
               <p
-                style={{ fontSize: `${heroFontSize}px`, lineHeight: 1.1 }}
-                className="tabular-nums"
+                style={{ fontSize: heroSize, lineHeight: 1 }}
+                className="whitespace-nowrap tabular-nums tracking-tight"
               >
-                {percent}%
+                {percentText}
               </p>
               <p
-                style={{ fontSize: `${labelFontSize}px` }}
+                style={{ fontSize: m.label, marginTop: Math.round(m.label * 0.4) }}
                 className="text-[var(--hero-muted)]"
               >
                 Progression
               </p>
             </div>
 
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+            <div
+              style={{ width: m.ring, height: m.ring }}
+              className="relative flex shrink-0 items-center justify-center"
+            >
               <svg
                 className="h-full w-full"
                 viewBox="0 0 100 100"
@@ -690,151 +1020,159 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                   transform="rotate(-90 50 50)"
                 />
               </svg>
-              <span className="absolute text-[10px] tabular-nums">
-                {percent}%
-              </span>
+              <Target
+                style={{
+                  width: Math.round(m.ring * 0.3),
+                  height: Math.round(m.ring * 0.3),
+                }}
+                className="absolute text-[var(--hero-ring-fill)]"
+                aria-hidden="true"
+              />
             </div>
           </div>
 
-          {!isPreview ? (
-            <>
-              <ul className="flex flex-col gap-1.5">
-                {(isMedium ? goals : goals.slice(0, 2)).map((goal) => (
-                  <li key={goal.id}>
-                    <button
-                      type="button"
-                      onClick={() => toggleGoal(goal.id)}
-                      style={{ fontSize: `${bodyFontSize}px` }}
-                      className={`flex w-full items-center gap-2 rounded-2xl bg-[var(--hero-badge-bg)] px-3 py-1.5 text-left transition-opacity hover:opacity-90 ${FOCUS}`}
-                    >
-                      {goal.done ? (
-                        <CheckCircle2
-                          className="h-3.5 w-3.5 shrink-0 text-[var(--hero-ring-fill)]"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Circle
-                          className="h-3.5 w-3.5 shrink-0 text-[var(--hero-muted)]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span
-                        className={`truncate ${
-                          goal.done ? "line-through opacity-75" : ""
-                        }`}
-                      >
-                        {goal.title}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-
-              {isMedium ? (
-                <form onSubmit={handleAddGoal} className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={newGoalTitle}
-                    onChange={(e) => setNewGoalTitle(e.target.value)}
-                    placeholder="Nouvel objectif..."
-                    style={{ fontSize: `${bodyFontSize}px` }}
-                    className={`h-8 min-w-0 flex-1 rounded-full border border-[var(--hero-ring-track)] bg-[var(--hero-badge-bg)] px-3 text-[var(--hero-text)] placeholder:text-[var(--hero-muted)] ${FOCUS}`}
-                  />
+          {!isPreview && visibleGoals > 0 ? (
+            <ul style={{ gap: 4 }} className="flex flex-col">
+              {goals.slice(0, visibleGoals).map((goal) => (
+                <li key={goal.id}>
                   <button
-                    type="submit"
-                    aria-label="Ajouter"
-                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--hero-text)] text-[var(--text-primary)] ${FOCUS}`}
+                    type="button"
+                    onClick={() => toggleGoal(goal.id)}
+                    style={{
+                      fontSize: m.body,
+                      paddingBlock: Math.round(m.body * 0.5),
+                      paddingInline: Math.round(m.body * 0.8),
+                      gap: Math.round(m.body * 0.55),
+                    }}
+                    className={`flex w-full items-center rounded-[14px] bg-[var(--hero-badge-bg)] text-left transition-opacity hover:opacity-90 ${FOCUS}`}
                   >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {goal.done ? (
+                      <CheckCircle2
+                        style={{ width: m.body + 2, height: m.body + 2 }}
+                        className="shrink-0 text-[var(--hero-ring-fill)]"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Circle
+                        style={{ width: m.body + 2, height: m.body + 2 }}
+                        className="shrink-0 text-[var(--hero-muted)]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span
+                      className={`min-w-0 truncate ${
+                        goal.done ? "line-through opacity-75" : ""
+                      }`}
+                    >
+                      {goal.title}
+                    </span>
                   </button>
-                </form>
-              ) : null}
-            </>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {canForm ? (
+            <form
+              onSubmit={handleAddGoal}
+              style={{ gap: 6 }}
+              className="flex"
+            >
+              <input
+                type="text"
+                value={newGoalTitle}
+                onChange={(e) => setNewGoalTitle(e.target.value)}
+                placeholder="Nouvel objectif..."
+                style={{ fontSize: m.body, height: FORM_H }}
+                className={`min-w-0 flex-1 rounded-full border border-[var(--hero-ring-track)] bg-[var(--hero-badge-bg)] px-3.5 text-[var(--hero-text)] placeholder:text-[var(--hero-muted)] ${FOCUS}`}
+              />
+              <button
+                type="submit"
+                aria-label="Ajouter"
+                style={{ width: FORM_H, height: FORM_H }}
+                className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--hero-text)] text-[var(--text-primary)] ${FOCUS}`}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </form>
           ) : null}
         </>
       );
     }
 
-    /* 2. BUDGET — affiche uniquement le prix au milieu en format carré compact */
+    /* ---------------- BUDGET ---------------- */
     if (type === "budget") {
-      if (isTinySquare) {
+      const main = monthlyDelta >= 0 ? `+${monthlyDelta}` : `${monthlyDelta}`;
+
+      if (m.mini) {
         return (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center">
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="text-[var(--text-muted)]"
-            >
-              Budget
-            </span>
-            <p
-              style={{ fontSize: `${Math.max(18, heroFontSize - 2)}px`, lineHeight: 1.05 }}
-              className="tabular-nums"
-            >
-              {monthlyDelta >= 0 ? `+${monthlyDelta}` : monthlyDelta} Da
-            </p>
-          </div>
+          <MiniValue size={miniSize(main, 0.9)}>
+            {main}
+            <Unit>Da</Unit>
+          </MiniValue>
         );
       }
+
+      const heroSize = fitFont(main, innerW, m.hero, 16, 0.9);
 
       return (
         <>
           <div className="flex items-center justify-between gap-2">
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--container-high)] px-2.5 py-1 text-[var(--accent-primary)]"
-            >
-              <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+            <Badge Icon={TrendingUp} size={m.label}>
               Budget
-            </span>
+            </Badge>
             <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="truncate text-[var(--text-muted)]"
+              style={{ fontSize: m.label }}
+              className="min-w-0 truncate tabular-nums text-[var(--text-muted)]"
             >
-              Solde : {balance.toLocaleString("fr-FR")} Da
+              {balance.toLocaleString("fr-FR")} Da
             </span>
           </div>
 
           <div>
             <p
-              style={{ fontSize: `${heroFontSize}px`, lineHeight: 1.1 }}
-              className="tabular-nums"
+              style={{ fontSize: heroSize, lineHeight: 1 }}
+              className="whitespace-nowrap tabular-nums tracking-tight"
             >
-              {monthlyDelta >= 0 ? `+${monthlyDelta}` : monthlyDelta} Da
+              {main}
+              <Unit>Da</Unit>
             </p>
             <p
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="mt-0.5 text-[var(--text-muted)]"
+              style={{ fontSize: m.label, marginTop: Math.round(m.label * 0.5) }}
+              className="text-[var(--text-muted)]"
             >
               Ce mois-ci
             </p>
           </div>
 
-          {!isPreview && isMedium ? (
-            <div className="flex flex-wrap gap-1.5">
+          {canForm ? (
+            <div style={{ gap: 6 }} className="flex">
               <input
                 type="number"
                 min="1"
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder="Montant"
-                style={{ fontSize: `${bodyFontSize}px` }}
-                className={`h-8 min-w-[80px] flex-1 rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] px-3 text-[var(--text-primary)] ${FOCUS}`}
+                style={{ fontSize: m.body, height: FORM_H }}
+                className={`min-w-0 flex-1 rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] px-3.5 text-[var(--text-primary)] ${FOCUS}`}
               />
               <button
                 type="button"
                 onClick={() => handleAddTransaction("in")}
-                className={`inline-flex h-8 items-center gap-1 rounded-full bg-[var(--accent-primary)] px-2.5 text-[11px] text-[var(--hero-text)] ${FOCUS}`}
+                aria-label="Ajouter une entrée"
+                style={{ width: FORM_H, height: FORM_H }}
+                className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--hero-text)] ${FOCUS}`}
               >
-                <ArrowDownLeft className="h-3 w-3" aria-hidden="true" />
-                <span>+</span>
+                <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => handleAddTransaction("out")}
-                className={`inline-flex h-8 items-center gap-1 rounded-full border border-[var(--border-color)] bg-[var(--container-high)] px-2.5 text-[11px] text-[var(--accent-primary)] ${FOCUS}`}
+                aria-label="Ajouter une dépense"
+                style={{ width: FORM_H, height: FORM_H }}
+                className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--container-high)] text-[var(--accent-primary)] ${FOCUS}`}
               >
-                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                <span>-</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           ) : null}
@@ -842,67 +1180,76 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       );
     }
 
-    /* 3. ALERTES */
+    /* ---------------- ALERTES ---------------- */
     if (type === "alerts") {
-      if (isTinySquare) {
+      if (m.mini) {
+        const count = String(alerts.length);
         return (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center">
             <BellRing
-              className="h-5 w-5 text-[var(--accent-primary)]"
+              style={{
+                width: clamp(Math.round(height * 0.2), 14, 24),
+                height: clamp(Math.round(height * 0.2), 14, 24),
+              }}
+              className="text-[var(--accent-primary)]"
               aria-hidden="true"
             />
             <p
-              style={{ fontSize: `${heroFontSize}px`, lineHeight: 1.1 }}
+              style={{ fontSize: miniSize(count), lineHeight: 1 }}
               className="tabular-nums"
             >
-              {alerts.length}
+              {count}
             </p>
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="text-[var(--text-muted)]"
-            >
-              Alertes
-            </span>
           </div>
         );
       }
 
+      const lines = m.large ? 3 : 2;
+      const itemPad = Math.round(m.body * 0.75);
+      const alertH = Math.round(
+        m.body * 1.35 * lines + m.label * 1.4 + itemPad * 2
+      );
+      const fixed = m.pad * 2 + Math.round(m.label * 2) + m.gap;
+      const visibleAlerts = isPreview
+        ? 1
+        : clamp(
+            Math.floor((height - fixed + m.gap) / (alertH + m.gap)),
+            1,
+            alerts.length
+          );
+
       return (
         <>
           <div className="flex items-center justify-between gap-2">
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--container-high)] px-2.5 py-1 text-[var(--accent-primary)]"
-            >
-              <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+            <Badge Icon={BellRing} size={m.label}>
               Alertes
-            </span>
+            </Badge>
             <span
-              style={{ fontSize: `${labelFontSize}px` }}
+              style={{ fontSize: m.label }}
               className="tabular-nums text-[var(--text-muted)]"
             >
-              {alerts.length} actives
+              {alerts.length}
             </span>
           </div>
 
-          <div
-            className={`grid gap-2 ${
-              !isPreview && width >= 480 ? "grid-cols-2" : "grid-cols-1"
-            }`}
-          >
-            {(isPreview ? alerts.slice(0, 1) : alerts).map((alert) => (
+          <div style={{ gap: m.gap }} className="flex min-h-0 flex-col">
+            {alerts.slice(0, visibleAlerts).map((alert) => (
               <div
                 key={alert.id}
-                style={{ fontSize: `${bodyFontSize}px` }}
-                className="rounded-2xl bg-[var(--page-bg)] p-2.5 leading-[1.4]"
+                style={{ fontSize: m.body, padding: itemPad }}
+                className="rounded-[16px] bg-[var(--page-bg)] leading-[1.35]"
               >
                 <p
-                  style={{ fontSize: `${labelFontSize}px` }}
-                  className="text-[var(--accent-primary)]"
+                  style={{ fontSize: m.label, marginBottom: 2 }}
+                  className="tabular-nums text-[var(--accent-primary)]"
                 >
                   {alert.time}
                 </p>
-                <p className="mt-0.5 text-[var(--text-primary)]">
+                <p
+                  className={`break-words text-[var(--text-primary)] ${
+                    lines === 3 ? "line-clamp-3" : "line-clamp-2"
+                  }`}
+                >
                   {alert.message}
                 </p>
               </div>
@@ -912,22 +1259,112 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       );
     }
 
-    /* 4. MINUTEUR FOCUS — chrono centré si petit */
+    /* ---------------- FOCUS ---------------- */
     if (type === "focus") {
-      if (isTinySquare) {
+      if (m.mini) {
         return (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center">
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="text-[var(--text-muted)]"
+          <MiniValue size={miniSize(formattedFocus)}>{formattedFocus}</MiniValue>
+        );
+      }
+
+      const ctlIcon = Math.round(m.ctl * 0.42);
+      const ctlsW = m.ctl * 2 + 6;
+      const timeSize = m.stack
+        ? fitFont(
+            formattedFocus,
+            innerW,
+            Math.min(Math.round(m.hero * 1.3), Math.round(height * 0.28), 52),
+            18
+          )
+        : fitFont(
+            formattedFocus,
+            isPreview ? innerW : innerW - ctlsW - m.gap,
+            m.hero,
+            16
+          );
+
+      const controls = !isPreview ? (
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setFocusRunning((p) => !p)}
+            aria-label={focusRunning ? "Pause" : "Démarrer"}
+            style={{ width: m.ctl, height: m.ctl }}
+            className={`inline-flex items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--hero-text)] ${FOCUS}`}
+          >
+            {focusRunning ? (
+              <Pause
+                style={{ width: ctlIcon, height: ctlIcon }}
+                aria-hidden="true"
+              />
+            ) : (
+              <Play
+                style={{ width: ctlIcon, height: ctlIcon }}
+                aria-hidden="true"
+              />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFocusRunning(false);
+              setFocusSeconds(25 * 60);
+            }}
+            aria-label="Réinitialiser"
+            style={{ width: m.ctl, height: m.ctl }}
+            className={`inline-flex items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] text-[var(--accent-primary)] ${FOCUS}`}
+          >
+            <RotateCcw
+              style={{ width: ctlIcon, height: ctlIcon }}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      ) : null;
+
+      return (
+        <>
+          <Badge Icon={Clock} size={m.label}>
+            Focus
+          </Badge>
+          {m.stack ? (
+            <div
+              style={{ gap: m.gap }}
+              className="flex min-h-0 flex-1 flex-col items-center justify-center"
             >
-              Focus
-            </span>
+              <p
+                style={{ fontSize: timeSize, lineHeight: 1 }}
+                className="whitespace-nowrap tabular-nums tracking-tight"
+              >
+                {formattedFocus}
+              </p>
+              {controls}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
+              <p
+                style={{ fontSize: timeSize, lineHeight: 1 }}
+                className="whitespace-nowrap tabular-nums tracking-tight"
+              >
+                {formattedFocus}
+              </p>
+              {controls}
+            </div>
+          )}
+        </>
+      );
+    }
+
+    /* ---------------- MÉMO ---------------- */
+    if (type === "note") {
+      if (m.mini) {
+        return (
+          <div className="flex h-full w-full items-center justify-center text-center">
             <p
-              style={{ fontSize: `${Math.max(18, heroFontSize - 2)}px`, lineHeight: 1.05 }}
-              className="tabular-nums"
+              style={{ fontSize: Math.max(11, m.body), lineHeight: 1.3 }}
+              className="line-clamp-4 break-words text-[var(--text-muted)]"
             >
-              {formattedFocus}
+              {quickNote}
             </p>
           </div>
         );
@@ -935,67 +1372,13 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
 
       return (
         <>
-          <span
-            style={{ fontSize: `${labelFontSize}px` }}
-            className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--container-high)] px-2.5 py-1 text-[var(--accent-primary)]"
-          >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            Focus
-          </span>
-          <div className="flex items-center justify-between gap-2">
-            <p
-              style={{ fontSize: `${heroFontSize}px`, lineHeight: 1.1 }}
-              className="tabular-nums"
-            >
-              {formattedFocus}
-            </p>
-            {!isPreview ? (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setFocusRunning((p) => !p)}
-                  aria-label={focusRunning ? "Pause" : "Démarrer"}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--hero-text)] ${FOCUS}`}
-                >
-                  {focusRunning ? (
-                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFocusRunning(false);
-                    setFocusSeconds(25 * 60);
-                  }}
-                  aria-label="Réinitialiser"
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] text-[var(--accent-primary)] ${FOCUS}`}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            ) : null}
-          </div>
-        </>
-      );
-    }
-
-    /* 5. MÉMO RAPIDE */
-    if (type === "note") {
-      return (
-        <>
-          <span
-            style={{ fontSize: `${labelFontSize}px` }}
-            className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--pending-bg)] px-2.5 py-1 text-[var(--pending-text)]"
-          >
-            <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
+          <Badge Icon={StickyNote} tone="warm" size={m.label}>
             Mémo
-          </span>
+          </Badge>
           {isPreview ? (
             <p
-              style={{ fontSize: `${bodyFontSize}px` }}
-              className="line-clamp-2 text-[var(--text-muted)]"
+              style={{ fontSize: m.body, lineHeight: 1.4 }}
+              className="line-clamp-2 break-words text-[var(--text-muted)]"
             >
               {quickNote}
             </p>
@@ -1003,50 +1386,45 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             <textarea
               value={quickNote}
               onChange={(e) => setQuickNote(e.target.value)}
-              style={{ fontSize: `${bodyFontSize}px` }}
-              className={`w-full flex-1 resize-none rounded-xl bg-[var(--page-bg)] p-2.5 leading-[1.4] text-[var(--text-primary)] ${FOCUS}`}
+              style={{
+                fontSize: m.body,
+                lineHeight: 1.4,
+                padding: Math.round(m.body * 0.7),
+              }}
+              className={`min-h-0 w-full flex-1 resize-none rounded-[16px] bg-[var(--page-bg)] text-[var(--text-primary)] ${FOCUS}`}
             />
           )}
         </>
       );
     }
 
-    /* 6. SÉRIE ACTIVE */
+    /* ---------------- SÉRIE ---------------- */
     if (type === "streak") {
-      if (isTinySquare) {
-        return (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center">
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="opacity-80"
-            >
-              Série
-            </span>
-            <p
-              style={{ fontSize: `${heroFontSize}px`, lineHeight: 1.05 }}
-              className="tabular-nums"
-            >
-              {streakDays}j
-            </p>
-          </div>
-        );
+      const streakText = `${streakDays}j`;
+
+      if (m.mini) {
+        return <MiniValue size={miniSize(streakText)}>{streakText}</MiniValue>;
       }
+
+      const btnW = Math.round(m.label * 4.4);
+      const heroSize = fitFont(
+        streakText,
+        isPreview ? innerW : innerW - btnW - m.gap,
+        m.hero,
+        16
+      );
 
       return (
         <>
-          <span
-            style={{ fontSize: `${labelFontSize}px` }}
-            className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--hero-badge-bg)] px-2.5 py-1 text-[var(--hero-badge-text)]"
-          >
-            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+          <Badge Icon={Flame} tone="dark" size={m.label}>
             Série
-          </span>
+          </Badge>
           <div className="flex items-end justify-between gap-2">
             <p
-              style={{ fontSize: `${heroFontSize}px`, lineHeight: 1.1 }}
-              className="tabular-nums"
+              style={{ fontSize: heroSize, lineHeight: 1 }}
+              className="whitespace-nowrap tabular-nums tracking-tight"
             >
-              {streakDays} jours
+              {streakText}
             </p>
             {!isPreview ? (
               <button
@@ -1056,7 +1434,12 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                   setStreakDays((d) => d + 1);
                   setStreakCheckedToday(true);
                 }}
-                className={`rounded-full bg-[var(--hero-text)] px-3 py-1.5 text-[11px] text-[var(--text-primary)] disabled:opacity-60 ${FOCUS}`}
+                style={{
+                  fontSize: m.label,
+                  paddingInline: Math.round(m.label * 1.1),
+                  paddingBlock: Math.round(m.label * 0.55),
+                }}
+                className={`shrink-0 rounded-full bg-[var(--hero-text)] leading-none text-[var(--text-primary)] disabled:opacity-60 ${FOCUS}`}
               >
                 {streakCheckedToday ? "OK" : "+1j"}
               </button>
@@ -1066,57 +1449,55 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       );
     }
 
-    /* 7. HUMEUR DU JOUR */
+    /* ---------------- HUMEUR ---------------- */
     if (type === "mood") {
       const moods = ["Motivé", "Calme", "Focus", "Zen"];
-      if (isTinySquare) {
+
+      if (m.mini) {
         return (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center">
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="text-[var(--text-muted)]"
-            >
-              Humeur
-            </span>
-            <p style={{ fontSize: `${Math.max(16, heroFontSize - 4)}px` }}>
-              {selectedMood}
-            </p>
-          </div>
+          <MiniValue size={miniSize(selectedMood)}>{selectedMood}</MiniValue>
         );
       }
 
       return (
         <>
-          <div className="flex items-center justify-between gap-1">
-            <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--container-high)] px-2.5 py-1 text-[var(--accent-primary)]"
-            >
-              <Smile className="h-3.5 w-3.5" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <Badge Icon={Smile} size={m.label}>
               Humeur
-            </span>
+            </Badge>
             <span
-              style={{ fontSize: `${labelFontSize}px` }}
-              className="text-[var(--text-muted)]"
+              style={{ fontSize: m.label }}
+              className="min-w-0 truncate text-[var(--text-muted)]"
             >
               {selectedMood}
             </span>
           </div>
           {!isPreview ? (
-            <div className="grid grid-cols-2 gap-1.5">
-              {moods.map((m) => (
+            <div
+              style={{
+                gap: Math.max(4, Math.round(m.gap / 2)),
+                gridTemplateColumns: `repeat(${
+                  width >= 320 ? 4 : 2
+                }, minmax(0, 1fr))`,
+              }}
+              className="grid"
+            >
+              {moods.map((mood) => (
                 <button
-                  key={m}
+                  key={mood}
                   type="button"
-                  onClick={() => setSelectedMood(m)}
-                  style={{ fontSize: `${bodyFontSize}px` }}
-                  className={`rounded-xl py-1.5 transition-colors ${
-                    selectedMood === m
+                  onClick={() => setSelectedMood(mood)}
+                  style={{
+                    fontSize: m.body,
+                    paddingBlock: Math.round(m.body * 0.55),
+                  }}
+                  className={`truncate rounded-[14px] px-1.5 transition-colors ${
+                    selectedMood === mood
                       ? "bg-[var(--accent-primary)] text-[var(--hero-text)]"
                       : "bg-[var(--page-bg)] text-[var(--text-muted)]"
                   } ${FOCUS}`}
                 >
-                  {m}
+                  {mood}
                 </button>
               ))}
             </div>
@@ -1128,12 +1509,25 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     return null;
   };
 
-  const renderWidgetCard = (rowId, item) => {
+  /* ---------------------------------------------------------------- */
+  /*  Carte widget : épurée en mode normal, poignées discrètes en édition */
+  /*  `size` = dimensions réellement affichées (pile / hauteur de ligne)  */
+  /* ---------------------------------------------------------------- */
+  const renderWidgetCard = (item, source, rowId = null, size = null) => {
     const spec = WIDGET_SPECS[item.type] || WIDGET_SPECS.goals;
+    const width = size?.width ?? item.width;
+    const height = size?.height ?? item.height;
+    const stretched = !!size?.stretched;
+    const m = getMetrics(width, height, false);
     const isDarkCard = item.type === "goals" || item.type === "streak";
-    const isDropTarget =
-      editMode && dragOverTarget?.widgetId === item.id;
     const isResizing = resizingId === item.id;
+    const dropZone =
+      editMode && dragOverTarget?.widgetId === item.id
+        ? dragOverTarget.zone
+        : null;
+    const overlayStyle = dropZone ? zoneOverlayStyle(dropZone) : null;
+    const radiusClass =
+      m.mini || !m.medium ? "rounded-[24px]" : "rounded-[28px]";
 
     return (
       <motion.article
@@ -1143,87 +1537,128 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
         initial={{ opacity: 0, scale: 0.96, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.92 }}
-        transition={{ duration: 0.25, ease: EASE_SMOOTH }}
+        transition={{ duration: 0.24, ease: EASE_SMOOTH }}
         draggable={editMode && !isResizing}
-        onDragStart={(e) => handleWidgetDragStart(e, item.id, rowId)}
+        onDragStart={(e) => handleWidgetDragStart(e, item.id, source, rowId)}
         onDragOver={(e) => {
           if (!editMode) return;
           e.preventDefault();
           e.stopPropagation();
-          setDragOverTarget({ rowId, widgetId: item.id });
+          const zone = getDropZone(e);
+          setDragOverTarget((prev) =>
+            prev?.widgetId === item.id && prev.zone === zone
+              ? prev
+              : { widgetId: item.id, zone }
+          );
         }}
-        onDrop={(e) => handleDropOnWidget(e, rowId, item.id)}
-        onDragEnd={() => {
-          setDraggedMeta(null);
-          setDragOverTarget(null);
-        }}
+        onDrop={(e) => handleDropOnWidget(e, item.id)}
+        onDragEnd={resetDrag}
         style={{
-          width: `${item.width}px`,
-          height: `${item.height}px`,
+          width: `${width}px`,
+          height: `${height}px`,
           minWidth: `${spec.minW}px`,
           maxWidth: "100%",
           minHeight: `${spec.minH}px`,
-          maxHeight: `${spec.maxH}px`,
+          maxHeight: stretched ? undefined : `${spec.maxH}px`,
         }}
-        className={`relative flex shrink-0 flex-col justify-between gap-2 overflow-hidden rounded-[24px] p-3.5 transition-shadow ${
-          editMode ? "pb-9" : "pb-3.5"
-        } ${
+        className={`relative shrink-0 transition-shadow ${radiusClass} ${
           isDarkCard
             ? "text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]"
-            : "border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] [box-shadow:var(--card-shadow)]"
-        } ${isDropTarget ? "ring-2 ring-[var(--accent-primary)]" : ""} ${
-          isResizing ? "ring-2 ring-[var(--accent-primary)]" : ""
+            : "border border-[var(--border-color)]/60 bg-[var(--card-bg,#FFFFFF)] [box-shadow:var(--card-shadow)]"
+        } ${
+          editMode
+            ? "cursor-grab outline outline-1 outline-dashed outline-offset-[3px] outline-[var(--accent-primary)]/35 active:cursor-grabbing"
+            : ""
+        } ${
+          dropZone === "center" || isResizing
+            ? "ring-2 ring-[var(--accent-primary)]"
+            : ""
         }`}
       >
-        {/* Contrôles visibles UNIQUEMENT en mode crayon */}
-        {editMode ? (
-          <div className="flex items-center justify-between gap-1 text-[10px] opacity-75">
-            <span className="inline-flex cursor-grab items-center gap-0.5 active:cursor-grabbing">
-              <GripVertical className="h-3 w-3" aria-hidden="true" />
-              <span>
-                {Math.round(item.width)}×{Math.round(item.height)}
-              </span>
-            </span>
+        {/* Contenu (clippé aux coins arrondis) */}
+        <div
+          style={{ padding: m.pad, gap: m.gap }}
+          className={`flex h-full w-full flex-col overflow-hidden rounded-[inherit] ${
+            m.mini ? "justify-center" : "justify-between"
+          }`}
+        >
+          {renderWidgetInner(item.type, width, height, false)}
+        </div>
 
+        {/* Aperçu de la zone de dépôt : moitié de la carte du côté visé */}
+        {overlayStyle ? (
+          <div
+            aria-hidden="true"
+            style={overlayStyle}
+            className="pointer-events-none absolute z-30 rounded-[18px] border-2 border-[var(--accent-primary)] bg-[var(--accent-primary)]/20"
+          />
+        ) : null}
+
+        {/* Poignées du mode édition */}
+        {editMode ? (
+          <>
+            {/* Repère de déplacement : petite barre en haut au centre */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1.5 z-10 h-1 w-7 -translate-x-1/2 rounded-full bg-[color-mix(in_srgb,currentColor_28%,transparent)]"
+            />
+
+            {/* Suppression : pastille posée sur l'angle haut-droit */}
             <button
               type="button"
-              onClick={() => removeWidgetFromBoard(rowId, item.id)}
+              onClick={() => removeWidgetFromBoard(item.id)}
               aria-label={`Supprimer ${spec.title}`}
-              className={`inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/10 hover:opacity-80 ${FOCUS}`}
+              className={`absolute -right-2 -top-2 z-20 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--text-primary)] text-[var(--page-bg)] shadow-md transition-transform hover:scale-110 ${FOCUS}`}
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
-          </div>
-        ) : null}
 
-        {/* Contenu adaptatif */}
-        <div className="flex min-h-0 flex-1 flex-col justify-between gap-1.5 overflow-hidden">
-          {renderWidgetInner(item.type, item.width, item.height, false)}
-        </div>
+            {/* Taille affichée uniquement pendant le redimensionnement */}
+            {isResizing ? (
+              <span className="pointer-events-none absolute bottom-2 left-3 z-10 text-[10px] tabular-nums opacity-70">
+                {Math.round(width)}×{Math.round(height)}
+              </span>
+            ) : null}
 
-        {/* Poignée coin bas-droit : droite/bas = agrandir, gauche/haut = rétrécir */}
-        {editMode ? (
-          <button
-            type="button"
-            onPointerDown={(e) => startResizePointer(e, rowId, item)}
-            aria-label={`Redimensionner ${spec.title}`}
-            title="Glisser droite/bas pour agrandir, gauche/haut pour rétrécir"
-            className={`touch-none absolute bottom-2 right-2 z-20 inline-flex h-7 w-7 cursor-nwse-resize items-center justify-center rounded-full border border-current/15 backdrop-blur-sm transition-transform active:scale-95 ${
-              isResizing
-                ? "scale-110 bg-[var(--accent-primary)] text-[var(--hero-text)]"
-                : "bg-black/10 hover:scale-105"
-            } ${FOCUS}`}
-          >
-            <Maximize2 className="h-3 w-3" aria-hidden="true" />
-          </button>
+            {/* Redimensionnement : glyphe d'angle bas-droit */}
+            <button
+              type="button"
+              onPointerDown={(e) => startResizeWidget(e, item, size)}
+              aria-label={`Redimensionner ${spec.title}`}
+              title="Glisser droite/bas pour agrandir, gauche/haut pour rétrécir"
+              className={`touch-none absolute bottom-0 right-0 z-20 inline-flex h-7 w-7 cursor-nwse-resize items-end justify-end p-[5px] transition-opacity ${
+                isResizing
+                  ? "text-[var(--accent-primary)] opacity-100"
+                  : "opacity-60 hover:opacity-100"
+              } ${FOCUS}`}
+            >
+              <CornerGrip className="h-2.5 w-2.5" />
+            </button>
+          </>
         ) : null}
       </motion.article>
     );
   };
 
-  const topRightRow = rows.find((r) => r.slot === "topRight");
-  const mainRows = rows.filter((r) => r.slot !== "topRight");
-  const hasTopRightWidgets = Boolean(topRightRow && topRightRow.items.length > 0);
+  /* Calcule la largeur du bloc Bonjour sur desktop :
+     - Minimum 50%
+     - S'il y a des widgets à droite sur desktop (ex: 20%), le texte prend l'espace restant (jusqu'à 80% ou 100%)
+  */
+  const desktopRightUsedPct =
+    isDesktop && headerDesktopWidgets.length > 0
+      ? Math.min(
+          50,
+          Math.round(
+            (headerDesktopWidgets.reduce((s, it) => s + it.width, 0) /
+              Math.max(1, getBoardWidth())) *
+              100
+          )
+        )
+      : 0;
+
+  const effectiveHeaderWidthPct = isDesktop
+    ? Math.max(50, Math.min(100, headerDesktopWidthPct, 100 - desktopRightUsedPct))
+    : 100;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -1233,7 +1668,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
         aria-label="Tableau de bord RemindMe"
         className="righteous-regular min-h-dvh w-full max-w-[100vw] overflow-x-clip bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300"
       >
-        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-6 px-4 py-4 pb-12 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:gap-6 lg:px-6 lg:pl-[108px]">
+        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-5 px-4 py-4 pb-12 md:max-w-[760px] md:px-6 md:py-6 lg:max-w-[1280px] lg:gap-6 lg:px-6 lg:pl-[108px]">
           {/* ---------- Barre haute ---------- */}
           <header className="flex min-w-0 items-center justify-between gap-2">
             <a href="#top" className="inline-flex shrink-0 items-center">
@@ -1270,7 +1705,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             </a>
 
             <div className="flex shrink-0 items-center gap-2">
-              {/* Bouton + visible uniquement lorsque le crayon est activé */}
               <AnimatePresence>
                 {editMode ? (
                   <motion.button
@@ -1288,7 +1722,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                 ) : null}
               </AnimatePresence>
 
-              {/* Bouton Crayon */}
               <button
                 type="button"
                 onClick={() => setEditMode((prev) => !prev)}
@@ -1330,7 +1763,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             </div>
           </header>
 
-          {/* ---------- Message de retour (limites min/max, ajout, déplacement) ---------- */}
+          {/* ---------- Message de retour ---------- */}
           <AnimatePresence>
             {notice ? (
               <motion.div
@@ -1360,18 +1793,46 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             ) : null}
           </AnimatePresence>
 
-          {/* ---------- Zone haute : Titre + zone top-right optionnelle sur desktop ---------- */}
-          <div className="grid grid-cols-1 items-center gap-4 lg:grid-cols-12 lg:gap-6">
-            {/* Si aucun widget n'est placé en top-right sur desktop, le titre prend toute la largeur (lg:col-span-12) */}
+          {/* ---------- Bande haute : "Bonjour Moundir, savais-tu ?" modulable uniquement sur desktop (min 50%, texte centré) ---------- */}
+          <div
+            ref={headerBandRef}
+            onDragOver={(e) => {
+              if (!editMode || !isDesktop) return;
+              e.preventDefault();
+              setDragOverTarget({ zone: "headerRight" });
+            }}
+            onDrop={handleDropOnHeaderRightDesktop}
+            className="flex w-full flex-col items-center gap-4 lg:flex-row lg:items-stretch lg:justify-between"
+          >
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: EASE_SMOOTH }}
-              className={`flex min-h-[240px] flex-col items-center justify-center gap-3 py-4 text-center lg:min-h-[175px] lg:items-start lg:justify-center lg:py-2 lg:text-left ${
-                hasTopRightWidgets ? "lg:col-span-6" : "lg:col-span-12"
+              style={
+                isDesktop
+                  ? {
+                      width: `${effectiveHeaderWidthPct}%`,
+                      minWidth: "50%",
+                      containerType: "inline-size",
+                    }
+                  : undefined
+              }
+              className={`relative flex min-h-[220px] w-full min-w-0 flex-col items-center justify-center gap-3 rounded-[28px] px-2 py-4 text-center lg:min-h-[240px] lg:gap-5 lg:py-6 ${
+                editMode && isDesktop
+                  ? "border border-dashed border-[var(--border-color)] px-6 pb-9"
+                  : ""
               }`}
             >
-              <h1 className="text-[44px] leading-[48px] tracking-tight sm:text-[50px] sm:leading-[54px] lg:text-[48px] lg:leading-[52px]">
+              {/* Sur desktop, le texte grandit avec la largeur du bloc (cqw) :
+                  grand à 100 %, toujours lisible à 50 %. Mobile inchangé. */}
+              <h1
+                style={
+                  isDesktop
+                    ? { fontSize: "clamp(44px, 6.4cqw, 78px)", lineHeight: 1.08 }
+                    : undefined
+                }
+                className="text-center text-[42px] leading-[46px] tracking-tight [text-wrap:balance] sm:text-[48px] sm:leading-[52px]"
+              >
                 <span className="lg:hidden">
                   Bonjour
                   <br />
@@ -1385,66 +1846,71 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
               </h1>
 
               <p
-                className={`text-[20px] leading-[28px] text-[var(--text-muted)] lg:text-[22px] lg:leading-[30px] ${
-                  hasTopRightWidgets ? "max-w-[540px]" : "max-w-[820px]"
-                }`}
+                style={
+                  isDesktop
+                    ? { fontSize: "clamp(22px, 2.4cqw, 32px)", lineHeight: 1.35 }
+                    : undefined
+                }
+                className="max-w-[30ch] text-center text-[19px] leading-[27px] text-[var(--text-muted)] [text-wrap:pretty] sm:max-w-[42ch] lg:max-w-[40ch]"
               >
                 {DAILY_FACT}
               </p>
+
+              {/* Poignée de redimensionnement horizontal : active UNIQUEMENT sur desktop en mode crayon */}
+              {editMode && isDesktop ? (
+                <button
+                  type="button"
+                  onPointerDown={startResizeHeaderDesktop}
+                  aria-label="Redimensionner la largeur du message d'accueil"
+                  title="Glisser droite/gauche pour ajuster (min 50%)"
+                  className={`touch-none absolute bottom-0 right-0 z-20 inline-flex h-8 w-8 cursor-ew-resize items-end justify-end p-[7px] text-[var(--accent-primary)] transition-opacity ${
+                    resizingId === "header-bonjour"
+                      ? "opacity-100"
+                      : "opacity-60 hover:opacity-100"
+                  } ${FOCUS}`}
+                >
+                  <CornerGrip className="h-3 w-3" />
+                </button>
+              ) : null}
             </motion.div>
 
-            {/* Zone top-right desktop : reste vide par défaut, active au drop en mode édition ou si un widget y est placé */}
-            {editMode || hasTopRightWidgets ? (
+            {/* Zone droite desktop si des widgets sont placés à côté du texte */}
+            {isDesktop &&
+            (headerDesktopWidgets.length > 0 ||
+              (editMode && effectiveHeaderWidthPct < 100)) ? (
               <div
-                onDragOver={(e) => {
-                  if (!editMode) return;
-                  e.preventDefault();
-                  setDragOverTarget({ rowId: "topRight" });
-                }}
-                onDrop={handleDropTopRightSlot}
-                className={`hidden min-h-[175px] flex-wrap items-center justify-center gap-3 rounded-[24px] lg:col-span-6 lg:flex ${
-                  editMode && !hasTopRightWidgets
-                    ? "border-2 border-dashed border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)]/50 p-4 text-[12px] text-[var(--text-muted)]"
+                style={{ width: `${100 - effectiveHeaderWidthPct}%`, gap: GRID_GAP }}
+                className={`flex min-w-0 flex-wrap items-center justify-center rounded-[28px] transition-colors ${
+                  editMode && headerDesktopWidgets.length === 0
+                    ? "border border-dashed border-[var(--border-color)] p-3 text-center text-[12px] text-[var(--text-muted)]"
                     : ""
                 } ${
-                  dragOverTarget?.rowId === "topRight"
+                  dragOverTarget?.zone === "headerRight"
                     ? "ring-2 ring-[var(--accent-primary)]"
                     : ""
                 }`}
               >
-                {hasTopRightWidgets
-                  ? topRightRow.items.map((item) =>
-                      renderWidgetCard(topRightRow.id, item)
+                {headerDesktopWidgets.length > 0
+                  ? headerDesktopWidgets.map((item) =>
+                      renderWidgetCard(item, "headerRight")
                     )
-                  : "Glisser un widget ici (50% haut droit)"}
+                  : "Déposer un widget ici"}
               </div>
             ) : null}
           </div>
 
-          {/* ---------- Lignes modulables du Dashboard ---------- */}
+          {/* ---------- Tableau modulable : lignes → colonnes → widgets empilés ---------- */}
           <motion.main
-            ref={mainBoardRef}
+            ref={boardRef}
             layout
-            className="flex flex-col gap-4 lg:gap-5"
+            style={{ gap: GRID_GAP }}
+            className="flex flex-col"
           >
             <AnimatePresence mode="popLayout">
-              {mainRows.map((row) => {
-                const isSingleItem = row.items.length === 1;
-                const singleItem = isSingleItem ? row.items[0] : null;
-                const singleSpec = singleItem
-                  ? WIDGET_SPECS[singleItem.type]
-                  : null;
-                /* Si un widget est seul sur sa ligne et que sa largeur n'est pas maximale, on le centre */
-                const shouldCenterSingle =
-                  isSingleItem &&
-                  singleSpec &&
-                  singleItem.width < singleSpec.maxW - 40 &&
-                  singleItem.width < getBoardWidth() - 40;
-
+              {rows.map((row) => {
                 const isRowDropTarget =
-                  editMode &&
-                  dragOverTarget?.rowId === row.id &&
-                  !dragOverTarget?.widgetId;
+                  editMode && dragOverTarget?.rowId === row.id;
+                const stackH = rowStackHeight(row);
 
                 return (
                   <motion.div
@@ -1456,26 +1922,53 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                       setDragOverTarget({ rowId: row.id });
                     }}
                     onDrop={(e) => handleDropOnRow(e, row.id)}
-                    className={`flex flex-wrap items-center gap-4 rounded-[26px] transition-all lg:gap-5 ${
-                      shouldCenterSingle ? "justify-center" : "justify-start"
-                    } ${
+                    style={{ gap: GRID_GAP }}
+                    className={`flex w-full flex-wrap items-center justify-center rounded-[28px] transition-colors ${
                       editMode
-                        ? "border border-dashed border-[var(--border-color)]/80 bg-[var(--card-bg,#FFFFFF)]/40 p-2.5"
+                        ? "border border-dashed border-[var(--border-color)]/70 bg-[var(--card-bg,#FFFFFF)]/30 p-2"
                         : ""
                     } ${
                       isRowDropTarget
-                        ? "ring-2 ring-[var(--accent-primary)] bg-[var(--container-high)]/30"
+                        ? "bg-[var(--container-high)]/30 ring-2 ring-[var(--accent-primary)]"
                         : ""
                     }`}
                   >
-                    {row.items.map((item) => renderWidgetCard(row.id, item))}
+                    {row.cells.map((cell) => {
+                      const inStack = cell.items.length > 1;
+                      const cw = cellWidth(cell);
+
+                      return (
+                        <div
+                          key={cell.id}
+                          style={{ gap: GRID_GAP }}
+                          className="flex max-w-full shrink-0 flex-col items-center justify-center"
+                        >
+                          {cell.items.map((item) => {
+                            const spec =
+                              WIDGET_SPECS[item.type] || WIDGET_SPECS.goals;
+                            /* Un widget seul à côté d'une pile prend la hauteur de la pile */
+                            const stretched = !inStack && stackH > 0;
+                            const size = {
+                              width: inStack ? cw : item.width,
+                              height: stretched
+                                ? Math.max(spec.minH, stackH)
+                                : item.height,
+                              stretched,
+                              inStack,
+                            };
+
+                            return renderWidgetCard(item, "row", row.id, size);
+                          })}
+                        </div>
+                      );
+                    })}
                   </motion.div>
                 );
               })}
             </AnimatePresence>
 
-            {mainRows.length === 0 && !hasTopRightWidgets ? (
-              <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[26px] border-2 border-dashed border-[var(--border-color)] p-8 text-center">
+            {rows.length === 0 && headerDesktopWidgets.length === 0 ? (
+              <div className="flex min-h-[190px] flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-[var(--border-color)] p-8 text-center">
                 <p className="text-[16px]">Aucun widget sur le tableau</p>
                 <button
                   type="button"
@@ -1512,7 +2005,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                 <div className="flex items-center justify-between gap-4 border-b border-[var(--border-color)] pb-4">
                   <div>
                     <p className="text-[12px] text-[var(--accent-primary)]">
-                      Bibliothèque visuelle · 7 widgets
+                      Bibliothèque visuelle · {CATALOG_LIST.length} widgets
                     </p>
                     <h2 className="text-[24px] leading-[30px] lg:text-[32px] lg:leading-[38px]">
                       Choisis un widget et sa taille
@@ -1523,7 +2016,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                     type="button"
                     onClick={() => setCatalogScreenOpen(false)}
                     aria-label="Fermer l'écran des widgets"
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] text-[var(--accent-primary)] ${FOCUS}`}
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] text-[var(--accent-primary)] ${FOCUS}`}
                   >
                     <X className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -1537,11 +2030,11 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                     return (
                       <div
                         key={spec.type}
-                        className="flex flex-col justify-between gap-4 rounded-[26px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-4 [box-shadow:var(--card-shadow)]"
+                        className="flex flex-col justify-between gap-4 rounded-[28px] border border-[var(--border-color)]/60 bg-[var(--card-bg,#FFFFFF)] p-4 [box-shadow:var(--card-shadow)]"
                       >
                         <div>
-                          <div className="mb-3 flex items-center justify-between gap-2">
-                            <div>
+                          <div className="mb-3 flex items-start justify-between gap-2">
+                            <div className="min-w-0">
                               <h3 className="text-[16px] leading-[22px]">
                                 {spec.title}
                               </h3>
@@ -1549,25 +2042,19 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                                 {spec.subtitle}
                               </p>
                             </div>
-                            <span className="rounded-full bg-[var(--container-high)] px-2.5 py-1 text-[11px] tabular-nums text-[var(--accent-primary)]">
-                              W {spec.minW}–{spec.maxW} · H {spec.minH}–
-                              {spec.maxH}
+                            <span className="shrink-0 rounded-full bg-[var(--container-high)] px-2.5 py-1 text-[11px] tabular-nums text-[var(--accent-primary)]">
+                              {spec.minW}×{spec.minH} → {spec.maxW}×{spec.maxH}
                             </span>
                           </div>
 
                           <div
-                            className={`flex min-h-[160px] flex-col justify-between gap-2 rounded-[20px] p-4 ${
+                            className={`flex min-h-[170px] flex-col justify-between gap-2.5 rounded-[24px] p-4 ${
                               isDarkCard
                                 ? "text-[var(--hero-text)] [background:var(--hero-bg)]"
-                                : "border border-[var(--border-color)] bg-[var(--page-bg)]"
+                                : "border border-[var(--border-color)]/60 bg-[var(--page-bg)]"
                             }`}
                           >
-                            {renderWidgetInner(
-                              spec.type,
-                              spec.defaultW,
-                              spec.defaultH,
-                              true
-                            )}
+                            {renderWidgetInner(spec.type, 280, 150, true)}
                           </div>
                         </div>
 
@@ -1582,7 +2069,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                                 });
                                 setCatalogScreenOpen(false);
                               }}
-                              className={`rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] px-2.5 py-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] ${FOCUS}`}
+                              className={`rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] px-3 py-1.5 text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] ${FOCUS}`}
                             >
                               Min ({spec.minW}×{spec.minH})
                             </button>
@@ -1592,16 +2079,16 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                                 addWidgetToBoard(spec.type, {
                                   width: Math.min(
                                     spec.maxW,
-                                    spec.defaultW + 260
+                                    spec.defaultW + 240
                                   ),
                                   height: Math.min(
                                     spec.maxH,
-                                    spec.defaultH + 120
+                                    spec.defaultH + 110
                                   ),
                                 });
                                 setCatalogScreenOpen(false);
                               }}
-                              className={`rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] px-2.5 py-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] ${FOCUS}`}
+                              className={`rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] px-3 py-1.5 text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] ${FOCUS}`}
                             >
                               Grand
                             </button>
