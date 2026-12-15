@@ -130,7 +130,7 @@ export default function SidebarNav({
             type="button"
             onClick={onLogoutClick}
             title={!desktopExpanded ? "Déconnexion" : undefined}
-            className={`mt-2 flex h-12 w-full items-center rounded-[18px] px-3 text-[var(--hero-text)] transition-colors duration-200 hover:bg-[var(--hero-badge-bg)] ${desktopExpanded ? "justify-start gap-3.5 text-left" : "justify-center"} ${FOCUS}`}
+            className={`mt-2 flex h-12 w-full items-center rounded-[18px] px-3  transition-colors duration-200 bg-[var(--text-secondary)] hover:bg-[var(--hero-badge-bg)] ${desktopExpanded ? "justify-start gap-3.5 text-left" : "justify-center"} ${FOCUS}`}
           >
             <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span
@@ -223,7 +223,7 @@ export default function SidebarNav({
                     setMobileMenuOpen(false);
                     onLogoutClick();
                   }}
-                  className={`mt-1 flex h-11 w-full items-center gap-3 rounded-[16px] px-3.5 text-left text-[14px] text-[var(--hero-text)] transition-colors hover:bg-[var(--hero-badge-bg)] ${FOCUS}`}
+                  className={`mt-1 flex h-11 w-full items-center gap-3 rounded-[16px] px-3.5 text-left text-[14px] text-[var(--hero-text)] transition-colors bg-[var(--text-secondary)] hover:bg-[var(--hero-badge-bg)] ${FOCUS}`}
                 >
                   <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Déconnexion</span>
