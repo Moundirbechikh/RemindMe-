@@ -94,6 +94,11 @@ export default function ObjectifsPage({ onLogoutClick }) {
   return (
     <AppPageShell onLogoutClick={onLogoutClick}>
       <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 pb-10">
+        <section className="flex flex-col gap-1" aria-labelledby="goals-page-title">
+          <div className="flex items-center gap-2 text-[11px] text-[var(--accent-primary)]"><Target className="h-4 w-4" />SUIVI DES OBJECTIFS</div>
+          <h1 id="goals-page-title" className="text-[25px] sm:text-[30px]">Objectifs & habitudes</h1>
+          <p className="max-w-[62ch] text-[11px] leading-5 text-[var(--text-muted)]">Organise tes objectifs, suis tes répétitions dans le calendrier et ajuste facilement tes priorités et tes échéances.</p>
+        </section>
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Résumé des objectifs">
           { [
             { label: "Aujourd'hui", value: `${todayDone}/${todayTarget}`, note: "actions réalisées" },
