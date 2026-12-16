@@ -48,6 +48,10 @@ const FORM_H = 36;
    la hauteur d'une pile soit calculable exactement. */
 const GRID_GAP = 12;
 
+/* Marge réservée dans une ligne pour le cadre du mode édition (bordure + padding) :
+   on calcule toujours avec elle pour que rien ne bouge quand on active le crayon. */
+const ROW_PAD = 20;
+
 const DAILY_FACT = "Les pieuvres possèdent trois cœurs et du sang bleu.";
 
 const INITIAL_GOALS = [
@@ -297,6 +301,48 @@ function rowStackHeight(row) {
     (max, cell) => (cell.items.length > 1 ? Math.max(max, cellHeight(cell)) : max),
     0
   );
+}
+
+/* Largeur minimale (en dessous de laquelle les widgets ne peuvent plus rétrécir) d'une ligne */
+function rowMinWidth(row) {
+  const mins = row.cells.map((c) =>
+    Math.max(
+      ...c.items.map((it) => (WIDGET_SPECS[it.type] || WIDGET_SPECS.goals).minW)
+    )
+  );
+  return mins.reduce((a, b) => a + b, 0) + GRID_GAP * (row.cells.length - 1);
+}
+
+/* Fait rentrer une ligne dans la largeur disponible en rétrécissant les colonnes
+   (proportionnellement à leur marge avant leur taille minimale).
+   → autant de colonnes qu'on veut, même sur téléphone, tant que les minimums tiennent. */
+function fitRowToWidth(row, availW) {
+  const gaps = GRID_GAP * (row.cells.length - 1);
+  const widths = row.cells.map(cellWidth);
+  const total = widths.reduce((a, b) => a + b, 0) + gaps;
+  if (total <= availW) return row;
+
+  const mins = row.cells.map((c) =>
+    Math.max(
+      ...c.items.map((it) => (WIDGET_SPECS[it.type] || WIDGET_SPECS.goals).minW)
+    )
+  );
+  if (mins.reduce((a, b) => a + b, 0) + gaps > availW) return row;
+
+  const excess = total - availW;
+  const slack = widths.reduce((s, w, i) => s + (w - mins[i]), 0);
+  const ratio = slack > 0 ? Math.min(1, excess / slack) : 0;
+  const nextWidths = widths.map((w, i) =>
+    Math.floor(w - (w - mins[i]) * ratio)
+  );
+
+  return {
+    ...row,
+    cells: row.cells.map((c, i) => ({
+      ...c,
+      items: c.items.map((it) => ({ ...it, width: nextWidths[i] })),
+    })),
+  };
 }
 
 function pruneRows(rows) {
@@ -645,6 +691,18 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     const stretched = !!size?.stretched;
     const boardW = getBoardWidth();
 
+    /* Largeur maximale = place restante sur la ligne (les autres colonnes restent visibles) */
+    const rowPos = findInRows(rows, item.id);
+    let maxByRow = boardW;
+    if (rowPos) {
+      const row = rows[rowPos.rowIdx];
+      const others = row.cells.reduce(
+        (sum, c, i) => (i === rowPos.cellIdx ? sum : sum + cellWidth(c) + GRID_GAP),
+        0
+      );
+      maxByRow = boardW - ROW_PAD - others;
+    }
+
     let hitMsg = "";
     setResizingId(item.id);
 
@@ -654,7 +712,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
 
       const rawW = Math.round(baseW + dx);
       const rawH = Math.round(baseH + dy);
-      const effectiveMaxW = Math.min(spec.maxW, boardW);
+      const effectiveMaxW = Math.min(spec.maxW, boardW, Math.max(spec.minW, maxByRow));
 
       const nextW = clamp(rawW, spec.minW, effectiveMaxW);
       const nextH = clamp(rawH, spec.minH, spec.maxH);
@@ -766,21 +824,24 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     const row = next[rowIdx];
     const cell = row.cells[cellIdx];
 
+    const availW = getBoardWidth() - ROW_PAD;
+
     if (zone === "top" || zone === "bottom") {
       cell.items.splice(zone === "top" ? itemIdx : itemIdx + 1, 0, moving);
+      next[rowIdx] = fitRowToWidth(row, availW);
       setRows(next);
     } else {
-      const boardW = getBoardWidth();
-      const usedW =
-        row.cells.reduce((s, c) => s + cellWidth(c), 0) +
-        GRID_GAP * (row.cells.length - 1);
+      const candidate = { ...row, cells: [...row.cells] };
+      candidate.cells.splice(zone === "left" ? cellIdx : cellIdx + 1, 0, {
+        id: uid("cell"),
+        items: [moving],
+      });
 
-      if (usedW + GRID_GAP + moving.width <= boardW + 24) {
-        row.cells.splice(zone === "left" ? cellIdx : cellIdx + 1, 0, {
-          id: uid("cell"),
-          items: [moving],
-        });
+      if (rowMinWidth(candidate) <= availW) {
+        /* Ça tient : les colonnes se serrent pour faire de la place */
+        next[rowIdx] = fitRowToWidth(candidate, availW);
       } else {
+        /* Même au minimum ça ne tient pas : nouvelle ligne */
         next.splice(rowIdx + 1, 0, {
           id: uid("row"),
           cells: [{ id: uid("cell"), items: [moving] }],
@@ -849,23 +910,24 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       return;
     }
 
-    const boardW = getBoardWidth();
-    const usedW =
-      targetRow.cells.reduce((s, c) => s + cellWidth(c), 0) +
-      GRID_GAP * targetRow.cells.length;
-    const fits = usedW + movingItem.width <= boardW + 24;
-
+    const availW = getBoardWidth() - ROW_PAD;
     const cleaned = removeFromRows(rows, movingItem.id);
+    const cleanedTarget = cleaned.find((r) => r.id === targetRowId);
+    const candidate = cleanedTarget
+      ? {
+          ...cleanedTarget,
+          cells: [
+            ...cleanedTarget.cells,
+            { id: uid("cell"), items: [movingItem] },
+          ],
+        }
+      : null;
+    const fits = !!candidate && rowMinWidth(candidate) <= availW;
     let next;
 
     if (fits) {
       next = cleaned.map((r) =>
-        r.id === targetRowId
-          ? {
-              ...r,
-              cells: [...r.cells, { id: uid("cell"), items: [movingItem] }],
-            }
-          : r
+        r.id === targetRowId ? fitRowToWidth(candidate, availW) : r
       );
     } else {
       const idx = cleaned.findIndex((r) => r.id === targetRowId);
