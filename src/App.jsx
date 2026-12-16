@@ -7,6 +7,9 @@ import RegisterPage from "./components/RegisterPage";
 import AuthTransition from "./components/AuthTransition";
 import AppIntro from "./components/AppIntro";
 import DashboardPage from "./components/DashboardPage";
+import ObjectifsPage from "./components/ObjectifsPage";
+import SoldePage from "./components/SoldePage";
+import AlertesPage from "./components/AlertesPage";
 import { ThemeProvider } from "./context/ThemeContext";
 import "./index.css";
 
@@ -65,6 +68,9 @@ function AppRoutes() {
         />
         <Route path="/register" element={<Navigate to="/inscription" replace />} />
         <Route path="/dashboard" element={<DashboardPage userEmail={userEmail} onLogoutClick={handleLogout} />} />
+        <Route path="/objectifs" element={<ObjectifsPage userEmail={userEmail} onLogoutClick={handleLogout} />} />
+        <Route path="/solde" element={<SoldePage userEmail={userEmail} onLogoutClick={handleLogout} />} />
+        <Route path="/alertes" element={<AlertesPage userEmail={userEmail} onLogoutClick={handleLogout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <AuthTransition visible={transitioning} />

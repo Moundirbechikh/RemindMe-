@@ -28,6 +28,9 @@ import iconA from "../assets/remindme-icon-A.svg";
 import iconB from "../assets/remindme-icon-B.svg";
 import { useTheme } from "../context/ThemeContext";
 import SidebarNav from "./SidebarNav";
+import usePersistentState from "../hooks/usePersistentState";
+import { createInitialGoals } from "../data/goalData";
+import { createInitialTransactions } from "../data/financeData";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1];
 
@@ -53,31 +56,6 @@ const GRID_GAP = 12;
 const ROW_PAD = 20;
 
 const DAILY_FACT = "Les pieuvres possèdent trois cœurs et du sang bleu.";
-
-const INITIAL_GOALS = [
-  { id: 1, title: "Réviser le projet React", done: true },
-  { id: 2, title: "Boire 2L d'eau", done: true },
-  { id: 3, title: "Noter les dépenses du jour", done: true },
-  { id: 4, title: "Lire 15 pages", done: false },
-];
-
-const INITIAL_TRANSACTIONS = [
-  { id: 1, label: "Projet freelance", amount: 2500, type: "in" },
-  { id: 2, label: "Transport & café", amount: -1000, type: "out" },
-];
-
-const INITIAL_ALERTS = [
-  {
-    id: 1,
-    time: "18:00",
-    message: "Il te reste 1 objectif aujourd'hui et ton budget est dans le vert.",
-  },
-  {
-    id: 2,
-    time: "08:30",
-    message: "Pense à vérifier tes objectifs prioritaires avant ce soir.",
-  },
-];
 
 /* Bornes Min / Max très compactes dès 105x105px pour loger 2 à 3 widgets sur une même ligne */
 const WIDGET_SPECS = {
@@ -479,11 +457,16 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const { theme: themeKey, toggleTheme } = useTheme();
 
   /* Données métiers */
-  const [goals, setGoals] = useState(INITIAL_GOALS);
+  const [storedGoals, setGoals] = usePersistentState(
+    "remindme-goals-v2",
+    createInitialGoals
+  );
   const [newGoalTitle, setNewGoalTitle] = useState("");
-  const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
+  const [transactions, setTransactions] = usePersistentState(
+    "remindme-transactions-v2",
+    createInitialTransactions
+  );
   const [amountInput, setAmountInput] = useState("");
-  const [alerts] = useState(INITIAL_ALERTS);
 
   /* Widgets bonus */
   const [focusSeconds, setFocusSeconds] = useState(25 * 60);
@@ -510,7 +493,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const [resizingId, setResizingId] = useState(null);
   const [notice, setNotice] = useState(null);
 
-  const [activeTab, setActiveTab] = useState("home");
   const [showFullLogoDesktop, setShowFullLogoDesktop] = useState(false);
   const boardRef = useRef(null);
   const headerBandRef = useRef(null);
@@ -550,6 +532,66 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const activeIcon = themeKey === "A" ? iconA : iconB;
   const username = formatUsername(userEmail);
 
+  const currentDate = new Date();
+  const currentDateKey = `${currentDate.getFullYear()}-${String(
+    currentDate.getMonth() + 1
+  ).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+  const weekStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
+  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+  const weekKeys = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(weekStart);
+    date.setDate(weekStart.getDate() + index);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  });
+  const monthPrefix = currentDateKey.slice(0, 7);
+  const getPeriodCount = (goal) => {
+    if (goal.frequency === "once") return Number(Boolean(goal.done));
+    const keys = goal.frequency === "weekly"
+      ? weekKeys
+      : goal.frequency === "monthly"
+        ? Object.keys(goal.logs || {}).filter((key) => key.startsWith(monthPrefix))
+        : [currentDateKey];
+    return keys.reduce((total, key) => total + (goal.logs?.[key] || 0), 0);
+  };
+  const goals = storedGoals.map((goal) => ({
+    ...goal,
+    done: getPeriodCount(goal) >= goal.target,
+  }));
+  const alerts = storedGoals.flatMap((goal) => {
+    const count = getPeriodCount(goal);
+    const remaining = Math.max(0, goal.target - count);
+    const isCritical = goal.priority === "Critique" || goal.priority === "Haute";
+    const periodLabel = goal.frequency === "weekly" ? "cette semaine" : goal.frequency === "monthly" ? "ce mois-ci" : "aujourd'hui";
+    const reminders = [];
+
+    if (goal.frequency !== "once" && remaining > 0) {
+      reminders.push({
+        id: `${goal.frequency}-${goal.id}-${currentDateKey}`,
+        time: isCritical ? "Prioritaire" : goal.time || (goal.frequency === "daily" ? "Aujourd'hui" : goal.frequency === "weekly" ? "Cette semaine" : "Ce mois"),
+        message: `${goal.title} : ${count}/${goal.target} réalisation${goal.target > 1 ? "s" : ""} validée${count > 1 ? "s" : ""}, ${remaining} restante${remaining > 1 ? "s" : ""} ${periodLabel}.`,
+        priority: isCritical ? 0 : 1,
+      });
+    }
+
+    if (goal.frequency === "once" && !goal.done && goal.deadline) {
+      const [year, month, day] = goal.deadline.split("-").map(Number);
+      const deadline = new Date(year, month - 1, day);
+      const today = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
+      const remainingDays = Math.ceil((deadline - today) / 86400000);
+      if (remainingDays <= 3) {
+        reminders.push({
+          id: `deadline-${goal.id}-${goal.deadline}`,
+          time: remainingDays < 0 ? "En retard" : remainingDays === 0 ? "Aujourd'hui" : `Dans ${remainingDays} j`,
+          message: `${goal.title} : ${remainingDays < 0 ? "échéance dépassée" : "échéance proche"}${isCritical ? " · objectif critique" : ""}.`,
+          priority: remainingDays < 0 || isCritical ? 0 : 1,
+        });
+      }
+    }
+
+    return reminders;
+  });
+  alerts.sort((left, right) => left.priority - right.priority);
+
   const doneCount = goals.filter((g) => g.done).length;
   const totalCount = goals.length;
   const ratio = totalCount > 0 ? doneCount / totalCount : 0;
@@ -557,7 +599,10 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
 
   const balance =
     11420 + transactions.reduce((acc, item) => acc + item.amount, 0);
-  const monthlyDelta = transactions.reduce((acc, item) => acc + item.amount, 0);
+  const currentMonthKey = currentDateKey.slice(0, 7);
+  const monthlyDelta = transactions
+    .filter((item) => item.date?.startsWith(currentMonthKey))
+    .reduce((acc, item) => acc + item.amount, 0);
 
   const formattedFocus = `${String(Math.floor(focusSeconds / 60)).padStart(
     2,
@@ -567,7 +612,20 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   /* Actions données */
   const toggleGoal = (id) => {
     setGoals((prev) =>
-      prev.map((g) => (g.id === id ? { ...g, done: !g.done } : g))
+      prev.map((goal) => {
+        if (goal.id !== id) return goal;
+        if (goal.frequency === "once") return { ...goal, done: !goal.done };
+        const logs = { ...(goal.logs || {}) };
+        const currentCount = logs[currentDateKey] || 0;
+        const periodCount = getPeriodCount({ ...goal, logs });
+        const nextCount = periodCount >= goal.target
+          ? Math.max(0, currentCount - 1)
+          : currentCount + 1;
+        if (nextCount) logs[currentDateKey] = nextCount;
+        else delete logs[currentDateKey];
+        if (nextCount === currentCount) return goal;
+        return { ...goal, logs };
+      })
     );
   };
 
@@ -577,7 +635,16 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     if (!trimmed) return;
     setGoals((prev) => [
       ...prev,
-      { id: Date.now(), title: trimmed, done: false },
+      {
+        id: Date.now(),
+        title: trimmed,
+        category: "Personnel",
+        priority: "Normale",
+        frequency: "once",
+        target: 1,
+        done: false,
+        logs: {},
+      },
     ]);
     setNewGoalTitle("");
   };
@@ -592,6 +659,8 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
         label: type === "in" ? "Entrée rapide" : "Dépense rapide",
         amount: signed,
         type,
+        category: "Autre",
+        date: currentDateKey,
       },
       ...prev,
     ]);
@@ -968,18 +1037,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     }
 
     resetDrag();
-  };
-
-  const handleSelectTab = (id) => {
-    setActiveTab(id);
-    if (id === "home") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    document.querySelector(`[data-widget-type="${id}"]`)?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
   };
 
   /* ---------------------------------------------------------------- */
@@ -1817,8 +1874,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
               </button>
 
               <SidebarNav
-                activeTab={activeTab}
-                onSelectTab={handleSelectTab}
                 onLogoutClick={onLogoutClick}
                 mobileInHeader
               />
