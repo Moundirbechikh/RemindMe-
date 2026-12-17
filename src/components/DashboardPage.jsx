@@ -1,25 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import {
   AlertCircle,
   ArrowDownLeft,
   ArrowUpRight,
+  BarChart3,
   BellRing,
+  CalendarDays,
   Check,
   CheckCircle2,
   Circle,
-  Clock,
   Flame,
   Layers,
-  Pause,
   Pencil,
-  Play,
+  PieChart,
   Plus,
-  RotateCcw,
-  Smile,
-  StickyNote,
   Target,
   TrendingUp,
+  Wallet,
   X,
 } from "lucide-react";
 import logoA from "../assets/remindme-logo-A.svg";
@@ -55,14 +53,30 @@ const GRID_GAP = 12;
    on calcule toujours avec elle pour que rien ne bouge quand on active le crayon. */
 const ROW_PAD = 20;
 
+/* Solde de départ, identique à celui de la page Solde */
+const BASE_BALANCE = 11420;
+
 const DAILY_FACT = "Les pieuvres possèdent trois cœurs et du sang bleu.";
 
-/* Bornes Min / Max très compactes dès 105x105px pour loger 2 à 3 widgets sur une même ligne */
+const DAYS_LONG = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+
+/* Mêmes couleurs que le graphique « Où part ton argent ? » de la page Solde */
+const CHART_COLORS = [
+  "var(--accent-primary)",
+  "var(--accent-secondary)",
+  "var(--container-soft)",
+  "var(--pending-text)",
+  "var(--hero-ring-fill)",
+  "var(--text-muted)",
+];
+
+/* Bornes Min / Max très compactes dès 105x105px pour loger 2 à 3 widgets sur une même ligne.
+   Chaque widget est relié à une page : Objectifs, Solde ou Alertes. */
 const WIDGET_SPECS = {
   goals: {
     type: "goals",
     title: "Objectifs du jour",
-    subtitle: "Progression & liste de tâches",
+    subtitle: "Progression & liste · page Objectifs",
     Icon: Target,
     minW: 105,
     maxW: 960,
@@ -71,58 +85,22 @@ const WIDGET_SPECS = {
     defaultW: 140,
     defaultH: 140,
   },
-  budget: {
-    type: "budget",
-    title: "Budget & Solde",
-    subtitle: "Solde, entrées & sorties rapides",
-    Icon: TrendingUp,
+  week: {
+    type: "week",
+    title: "Rythme de la semaine",
+    subtitle: "Actions réalisées jour par jour · page Objectifs",
+    Icon: CalendarDays,
     minW: 105,
     maxW: 960,
     minH: 105,
     maxH: 520,
-    defaultW: 140,
-    defaultH: 140,
-  },
-  alerts: {
-    type: "alerts",
-    title: "Alertes utiles",
-    subtitle: "Rappels et notifications du jour",
-    Icon: BellRing,
-    minW: 115,
-    maxW: 1120,
-    minH: 105,
-    maxH: 520,
     defaultW: 320,
-    defaultH: 150,
-  },
-  focus: {
-    type: "focus",
-    title: "Minuteur Focus",
-    subtitle: "Chrono 25 min pour concentration",
-    Icon: Clock,
-    minW: 105,
-    maxW: 720,
-    minH: 105,
-    maxH: 360,
-    defaultW: 150,
-    defaultH: 130,
-  },
-  note: {
-    type: "note",
-    title: "Mémo rapide",
-    subtitle: "Bloc-notes instantané",
-    Icon: StickyNote,
-    minW: 115,
-    maxW: 840,
-    minH: 110,
-    maxH: 420,
-    defaultW: 220,
-    defaultH: 170,
+    defaultH: 210,
   },
   streak: {
     type: "streak",
     title: "Série active",
-    subtitle: "Régularité des jours consécutifs",
+    subtitle: "Jours d'affilée avec une action · page Objectifs",
     Icon: Flame,
     minW: 105,
     maxW: 720,
@@ -131,17 +109,65 @@ const WIDGET_SPECS = {
     defaultW: 140,
     defaultH: 130,
   },
-  mood: {
-    type: "mood",
-    title: "Humeur du jour",
-    subtitle: "Suivi rapide de ton énergie",
-    Icon: Smile,
-    minW: 110,
-    maxW: 720,
+  budget: {
+    type: "budget",
+    title: "Budget & Solde",
+    subtitle: "Excédent du mois & ajout rapide · page Solde",
+    Icon: TrendingUp,
+    minW: 105,
+    maxW: 960,
     minH: 105,
-    maxH: 360,
-    defaultW: 170,
-    defaultH: 145,
+    maxH: 520,
+    defaultW: 140,
+    defaultH: 140,
+  },
+  balance: {
+    type: "balance",
+    title: "Évolution du solde",
+    subtitle: "Solde des 7 derniers jours · page Solde",
+    Icon: Wallet,
+    minW: 105,
+    maxW: 960,
+    minH: 105,
+    maxH: 520,
+    defaultW: 320,
+    defaultH: 210,
+  },
+  flow: {
+    type: "flow",
+    title: "Entrées & sorties",
+    subtitle: "Comparaison sur 7 jours · page Solde",
+    Icon: BarChart3,
+    minW: 105,
+    maxW: 960,
+    minH: 105,
+    maxH: 520,
+    defaultW: 320,
+    defaultH: 210,
+  },
+  spending: {
+    type: "spending",
+    title: "Dépenses par catégorie",
+    subtitle: "Où part ton argent ce mois-ci · page Solde",
+    Icon: PieChart,
+    minW: 105,
+    maxW: 960,
+    minH: 105,
+    maxH: 520,
+    defaultW: 320,
+    defaultH: 210,
+  },
+  alerts: {
+    type: "alerts",
+    title: "Alertes utiles",
+    subtitle: "Rappels automatiques · page Alertes",
+    Icon: BellRing,
+    minW: 115,
+    maxW: 1120,
+    minH: 105,
+    maxH: 520,
+    defaultW: 320,
+    defaultH: 150,
   },
 };
 
@@ -175,7 +201,7 @@ const INITIAL_ROWS = [
     cells: [
       {
         id: "cell-3",
-        items: [{ id: "w-alerts", type: "alerts", width: 320, height: 150 }],
+        items: [{ id: "w-week", type: "week", width: 320, height: 210 }],
       },
     ],
   },
@@ -184,7 +210,16 @@ const INITIAL_ROWS = [
     cells: [
       {
         id: "cell-4",
-        items: [{ id: "w-focus", type: "focus", width: 165, height: 135 }],
+        items: [{ id: "w-balance", type: "balance", width: 320, height: 210 }],
+      },
+    ],
+  },
+  {
+    id: "row-4",
+    cells: [
+      {
+        id: "cell-5",
+        items: [{ id: "w-alerts", type: "alerts", width: 320, height: 150 }],
       },
     ],
   },
@@ -209,6 +244,17 @@ function uid(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function toKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function fmt(value) {
+  return Math.round(value).toLocaleString("fr-FR");
+}
+
 /* Plus grande taille de police (px) qui tient dans availW sans déborder */
 function fitFont(text, availW, maxPx, minPx = 12, extraEm = 0) {
   const em = Math.max(1, String(text).length) * CHAR_W + extraEm;
@@ -225,14 +271,12 @@ function getMetrics(width, height, isPreview) {
       mini: false,
       medium: false,
       large: false,
-      stack: false,
       pad: 16,
       gap: 10,
       hero: 30,
       label: 12,
       body: 13,
       ring: 54,
-      ctl: 30,
     };
   }
 
@@ -249,14 +293,12 @@ function getMetrics(width, height, isPreview) {
     mini,
     medium,
     large,
-    stack: !mini && height >= 190,
     pad: mini ? 8 : clamp(Math.round(12 + fs * 4), 14, 22),
     gap: mini ? 4 : clamp(Math.round(6 + fs * 3), 8, 12),
     hero: Math.min(Math.round(26 * fs), Math.round(height * 0.26), 42),
     label: clamp(Math.round(11 * fs), 10, 15),
     body: clamp(Math.round(12 * fs), 11, 16),
     ring: clamp(Math.round(46 * fs), 44, 76),
-    ctl: clamp(Math.round(28 * fs), 28, 40),
   };
 }
 
@@ -383,6 +425,383 @@ function zoneOverlayStyle(zone) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Graphiques SVG (aucune dépendance, dimensions exactes du widget)    */
+/* ------------------------------------------------------------------ */
+
+/* Initiales si les jours ne tiennent pas en entier */
+function axisLabels(labels, slot, font) {
+  return slot >= font * 2.8 ? labels : labels.map((l) => l.charAt(0));
+}
+
+/* Courbe lisse passant par tous les points */
+function smoothPath(pts, yMin, yMax) {
+  if (pts.length < 2) return "";
+  const t = 0.2;
+  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1x = p1.x + (p2.x - p0.x) * t;
+    const c2x = p2.x - (p3.x - p1.x) * t;
+    const c1y = clamp(p1.y + (p2.y - p0.y) * t, yMin, yMax);
+    const c2y = clamp(p2.y - (p3.y - p1.y) * t, yMin, yMax);
+    d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+/* Barres de la semaine : % d'actions quotidiennes réalisées, jour par jour */
+function WeekBars({ w, h, values, labels, titles, todayIdx, font, avg, showAvg }) {
+  const n = values.length;
+  const slot = w / n;
+  const lab = axisLabels(labels, slot, font);
+  const labelH = font + 8;
+  const top = 2;
+  const plotH = Math.max(12, h - labelH - top);
+  const bw = clamp(slot * 0.58, 8, 36);
+  const r = Math.min(bw / 2, 8);
+  const avgY = top + plotH * (1 - avg / 100);
+
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      className="block max-w-full"
+      role="img"
+      aria-label="Part des actions quotidiennes réalisées, jour par jour cette semaine"
+    >
+      {values.map((v, i) => {
+        const x = i * slot + (slot - bw) / 2;
+        const bh = v === null ? 0 : Math.max(4, (plotH * v) / 100);
+        return (
+          <g key={labels[i] + i}>
+            <rect
+              x={x}
+              y={top}
+              width={bw}
+              height={plotH}
+              rx={r}
+              fill="var(--container-high)"
+            />
+            {v !== null ? (
+              <rect
+                x={x}
+                y={top + plotH - bh}
+                width={bw}
+                height={bh}
+                rx={r}
+                fill="var(--accent-primary)"
+                opacity={i === todayIdx ? 1 : 0.45}
+              >
+                <title>{`${labels[i]} : ${v}% (${titles[i]})`}</title>
+              </rect>
+            ) : null}
+            <text
+              x={i * slot + slot / 2}
+              y={h - 2}
+              textAnchor="middle"
+              fontSize={font}
+              fill={i === todayIdx ? "var(--accent-primary)" : "var(--text-muted)"}
+            >
+              {lab[i]}
+            </text>
+          </g>
+        );
+      })}
+      {showAvg && plotH >= 60 ? (
+        <line
+          x1="0"
+          x2={w}
+          y1={avgY}
+          y2={avgY}
+          stroke="var(--text-muted)"
+          strokeOpacity="0.55"
+          strokeDasharray="3 4"
+        />
+      ) : null}
+    </svg>
+  );
+}
+
+/* Courbe avec aire dégradée (évolution du solde) */
+function LineArea({ w, h, values, labels, font }) {
+  const gid = `g${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const n = values.length;
+  if (n < 2) return null;
+
+  const padX = 14;
+  const labelH = font + 8;
+  const y0 = 10;
+  const y1 = Math.max(y0 + 12, h - labelH - 2);
+  const hiRaw = Math.max(...values);
+  const loRaw = Math.min(...values);
+  const range = hiRaw - loRaw || Math.max(1, Math.abs(hiRaw) * 0.1);
+  const lo = loRaw - range * 0.15;
+  const hi = hiRaw + range * 0.15;
+  const xAt = (i) => padX + (i * (w - padX * 2)) / Math.max(1, n - 1);
+  const yAt = (v) => y1 - ((v - lo) / (hi - lo)) * (y1 - y0);
+  const pts = values.map((v, i) => ({ x: xAt(i), y: yAt(v) }));
+  const line = smoothPath(pts, y0, y1);
+  const last = pts[pts.length - 1];
+  const area = `${line} L${last.x.toFixed(1)},${y1} L${pts[0].x.toFixed(1)},${y1} Z`;
+  const lab = axisLabels(labels, (w - padX * 2) / (n - 1), font);
+
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      className="block max-w-full"
+      role="img"
+      aria-label="Évolution du solde sur les 7 derniers jours"
+    >
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" style={{ stopColor: "var(--accent-primary)", stopOpacity: 0.32 }} />
+          <stop offset="100%" style={{ stopColor: "var(--accent-primary)", stopOpacity: 0 }} />
+        </linearGradient>
+      </defs>
+      {h >= 90
+        ? [y0, (y0 + y1) / 2, y1].map((y) => (
+            <line
+              key={y}
+              x1="0"
+              x2={w}
+              y1={y}
+              y2={y}
+              stroke="var(--border-color)"
+              strokeOpacity="0.7"
+              strokeDasharray="3 4"
+            />
+          ))
+        : null}
+      <path d={area} fill={`url(#${gid})`} />
+      <path
+        d={line}
+        fill="none"
+        stroke="var(--accent-primary)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {pts.map((p, i) => (
+        <circle key={i} cx={p.x} cy={p.y} r={i === n - 1 ? 0 : 2.5} fill="var(--accent-primary)">
+          <title>{`${labels[i]} : ${fmt(values[i])} Da`}</title>
+        </circle>
+      ))}
+      <circle
+        cx={last.x}
+        cy={last.y}
+        r="5"
+        fill="var(--accent-primary)"
+        stroke="var(--card-bg, #FFFFFF)"
+        strokeWidth="2.5"
+      />
+      {lab.map((l, i) => (
+        <text
+          key={i}
+          x={i === 0 ? 2 : i === n - 1 ? w - 2 : xAt(i)}
+          y={h - 2}
+          textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}
+          fontSize={font}
+          fill={i === n - 1 ? "var(--accent-primary)" : "var(--text-muted)"}
+        >
+          {l}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+/* Barres jumelées : entrées (couleur d'accent) et sorties (grisé) */
+function GroupedBars({ w, h, ins, outs, labels, font }) {
+  const n = ins.length;
+  const slot = w / n;
+  const lab = axisLabels(labels, slot, font);
+  const labelH = font + 8;
+  const top = 2;
+  const plotH = Math.max(12, h - labelH - top);
+  const maxV = Math.max(1, ...ins, ...outs);
+  const bw = clamp(slot * 0.26, 5, 16);
+  const gap = 3;
+  const r = Math.min(bw / 2, 5);
+  const bar = (value, x, color, name, i) => {
+    if (value <= 0) return null;
+    const bh = Math.max(3, (plotH * value) / maxV);
+    return (
+      <rect
+        x={x}
+        y={top + plotH - bh}
+        width={bw}
+        height={bh}
+        rx={r}
+        fill={color}
+        opacity={i === n - 1 ? 1 : 0.75}
+      >
+        <title>{`${labels[i]} · ${name} : ${fmt(value)} Da`}</title>
+      </rect>
+    );
+  };
+
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      className="block max-w-full"
+      role="img"
+      aria-label="Entrées et sorties d'argent sur les 7 derniers jours"
+    >
+      <line
+        x1="0"
+        x2={w}
+        y1={top + plotH}
+        y2={top + plotH}
+        stroke="var(--border-color)"
+      />
+      {ins.map((value, i) => {
+        const cx = slot * i + slot / 2;
+        return (
+          <g key={labels[i] + i}>
+            {bar(value, cx - bw - gap / 2, "var(--accent-primary)", "Entrées", i)}
+            {bar(outs[i], cx + gap / 2, "var(--text-muted)", "Sorties", i)}
+            <text
+              x={cx}
+              y={h - 2}
+              textAnchor="middle"
+              fontSize={font}
+              fill={i === n - 1 ? "var(--accent-primary)" : "var(--text-muted)"}
+            >
+              {lab[i]}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/* Anneau de répartition des dépenses (même palette que la page Solde) */
+function Donut({ w, h, data, total, font }) {
+  if (!data.length) {
+    return (
+      <div
+        style={{ width: w, height: h, fontSize: font }}
+        className="flex items-center justify-center text-center text-[var(--text-muted)]"
+      >
+        Aucune dépense enregistrée ce mois-ci.
+      </div>
+    );
+  }
+
+  const size = Math.max(40, Math.min(w, h));
+  const showLegend = w - size >= 96;
+  const C = 2 * Math.PI * 40;
+  let acc = 0;
+  const segs = data.map((d, i) => {
+    const frac = total ? d.value / total : 0;
+    const len = Math.max(0, frac * C - (data.length > 1 ? 1.5 : 0));
+    const seg = { len, offset: acc, color: CHART_COLORS[i % CHART_COLORS.length] };
+    acc += frac * C;
+    return seg;
+  });
+
+  return (
+    <div
+      style={{ width: w, height: h, gap: 12 }}
+      className="flex items-center justify-center"
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 100 100"
+        className="shrink-0 -rotate-90"
+        role="img"
+        aria-label="Répartition des dépenses du mois par catégorie"
+      >
+        <circle
+          cx="50"
+          cy="50"
+          r="40"
+          fill="none"
+          stroke="var(--container-high)"
+          strokeWidth="16"
+        />
+        {segs.map((s, i) =>
+          s.len > 0 ? (
+            <circle
+              key={data[i].name}
+              cx="50"
+              cy="50"
+              r="40"
+              fill="none"
+              stroke={s.color}
+              strokeWidth="16"
+              strokeDasharray={`${s.len} ${C - s.len}`}
+              strokeDashoffset={-s.offset}
+            >
+              <title>{`${data[i].name} : ${fmt(data[i].value)} Da`}</title>
+            </circle>
+          ) : null
+        )}
+      </svg>
+
+      {showLegend ? (
+        <ul
+          style={{ fontSize: font, gap: Math.max(4, Math.round(font * 0.5)) }}
+          className="flex min-w-0 flex-1 flex-col"
+        >
+          {data.slice(0, 4).map((d, i) => (
+            <li key={d.name} className="flex min-w-0 items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <i
+                  style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
+                  className="h-2 w-2 shrink-0 rounded-full"
+                />
+                <span className="truncate">{d.name}</span>
+              </span>
+              <span className="shrink-0 tabular-nums text-[var(--text-muted)]">
+                {total ? Math.round((d.value / total) * 100) : 0}%
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/* Mini courbe pour les petits widgets */
+function Sparkline({ w, h, values }) {
+  if (!values || values.length < 2) return null;
+  const pad = 3;
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const range = hi - lo || 1;
+  const pts = values.map((v, i) => ({
+    x: pad + (i * (w - pad * 2)) / (values.length - 1),
+    y: h - pad - ((v - lo) / range) * (h - pad * 2),
+  }));
+  const last = pts[pts.length - 1];
+
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="block max-w-full" aria-hidden="true">
+      <path
+        d={smoothPath(pts, 0, h)}
+        fill="none"
+        stroke="var(--accent-primary)"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <circle cx={last.x} cy={last.y} r="2.8" fill="var(--accent-primary)" />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  Petits composants de présentation                                  */
 /* ------------------------------------------------------------------ */
 
@@ -408,16 +827,36 @@ function Badge({ Icon, children, tone = "light", size = 11 }) {
   );
 }
 
-/* Valeur unique, centrée, pour les widgets au format minimum */
-function MiniValue({ size, children }) {
+/* Widget au format minimum : valeur centrée + petite phrase qui l'explique */
+function MiniValue({
+  size,
+  caption = null,
+  captionSize = 10,
+  icon = null,
+  extra = null,
+  children,
+}) {
   return (
-    <div className="flex h-full w-full items-center justify-center text-center">
+    <div
+      style={{ gap: 3 }}
+      className="flex h-full w-full flex-col items-center justify-center text-center"
+    >
+      {icon}
       <p
         style={{ fontSize: size, lineHeight: 1 }}
-        className="whitespace-nowrap tabular-nums tracking-tight"
+        className="max-w-full whitespace-nowrap tabular-nums tracking-tight"
       >
         {children}
       </p>
+      {caption ? (
+        <p
+          style={{ fontSize: captionSize, lineHeight: 1.2 }}
+          className="line-clamp-2 max-w-full break-words opacity-70"
+        >
+          {caption}
+        </p>
+      ) : null}
+      {extra}
     </div>
   );
 }
@@ -456,7 +895,7 @@ function CornerGrip({ className = "" }) {
 export default function DashboardPage({ userEmail, onLogoutClick }) {
   const { theme: themeKey, toggleTheme } = useTheme();
 
-  /* Données métiers */
+  /* Données métiers : partagées avec les pages Objectifs, Solde et Alertes */
   const [storedGoals, setGoals] = usePersistentState(
     "remindme-goals-v2",
     createInitialGoals
@@ -467,16 +906,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     createInitialTransactions
   );
   const [amountInput, setAmountInput] = useState("");
-
-  /* Widgets bonus */
-  const [focusSeconds, setFocusSeconds] = useState(25 * 60);
-  const [focusRunning, setFocusRunning] = useState(false);
-  const [quickNote, setQuickNote] = useState(
-    "Tester l'agencement libre et la taille dynamique du texte."
-  );
-  const [streakDays, setStreakDays] = useState(12);
-  const [streakCheckedToday, setStreakCheckedToday] = useState(false);
-  const [selectedMood, setSelectedMood] = useState("Motivé");
 
   /* État des lignes, du bloc Bonjour modulable sur desktop, et de l'édition */
   const [rows, setRows] = useState(INITIAL_ROWS);
@@ -520,30 +949,31 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (!focusRunning) return undefined;
-    const interval = window.setInterval(() => {
-      setFocusSeconds((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [focusRunning]);
-
   const activeLogo = themeKey === "A" ? logoA : logoB;
   const activeIcon = themeKey === "A" ? iconA : iconB;
   const username = formatUsername(userEmail);
 
+  /* ---------------- Dates ---------------- */
   const currentDate = new Date();
-  const currentDateKey = `${currentDate.getFullYear()}-${String(
-    currentDate.getMonth() + 1
-  ).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+  const currentDateKey = toKey(currentDate);
   const weekStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
   weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
   const weekKeys = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(weekStart);
     date.setDate(weekStart.getDate() + index);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    return toKey(date);
   });
+  const todayIdx = (currentDate.getDay() + 6) % 7;
   const monthPrefix = currentDateKey.slice(0, 7);
+
+  /* Les 7 derniers jours (aujourd'hui inclus) : utilisés par les graphiques du solde */
+  const last7 = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
+    date.setDate(date.getDate() - 6 + index);
+    return { key: toKey(date), label: DAYS_LONG[(date.getDay() + 6) % 7] };
+  });
+
+  /* ---------------- Objectifs & alertes ---------------- */
   const getPeriodCount = (goal) => {
     if (goal.frequency === "once") return Number(Boolean(goal.done));
     const keys = goal.frequency === "weekly"
@@ -591,23 +1021,99 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     return reminders;
   });
   alerts.sort((left, right) => left.priority - right.priority);
+  const criticalAlerts = alerts.filter((alert) => alert.priority === 0).length;
 
   const doneCount = goals.filter((g) => g.done).length;
   const totalCount = goals.length;
   const ratio = totalCount > 0 ? doneCount / totalCount : 0;
   const percent = Math.round(ratio * 100);
 
+  /* Rythme de la semaine : même calcul que le graphique de la page Objectifs
+     (actions des habitudes quotidiennes, en % de l'objectif du jour) */
+  const dailyGoals = storedGoals.filter((goal) => goal.frequency === "daily");
+  const dailyTarget = dailyGoals.reduce((sum, goal) => sum + goal.target, 0);
+  const actionsOn = (key) =>
+    dailyGoals.reduce((sum, goal) => sum + (goal.logs?.[key] || 0), 0);
+  const todayActions = actionsOn(currentDateKey);
+  const weekActions = weekKeys.map((key, index) =>
+    index > todayIdx ? null : actionsOn(key)
+  );
+  const weekSeries = weekActions.map((value) =>
+    value === null
+      ? null
+      : dailyTarget
+        ? Math.min(100, Math.round((value / dailyTarget) * 100))
+        : 0
+  );
+  const weekElapsed = weekSeries.filter((value) => value !== null);
+  const weekAvg = weekElapsed.length
+    ? Math.round(weekElapsed.reduce((a, b) => a + b, 0) / weekElapsed.length)
+    : 0;
+  const weekTitles = weekActions.map((value) =>
+    value === null ? "à venir" : `${value}/${dailyTarget} action${dailyTarget > 1 ? "s" : ""}`
+  );
+
+  /* Série : jours d'affilée avec au moins une réalisation (tous objectifs confondus).
+     Si rien n'est encore fait aujourd'hui, on compte à partir d'hier. */
+  const activeDays = new Set();
+  storedGoals.forEach((goal) => {
+    Object.entries(goal.logs || {}).forEach(([key, value]) => {
+      if (value > 0) activeDays.add(key);
+    });
+    if (goal.doneDate) activeDays.add(goal.doneDate);
+  });
+  const todayActive = activeDays.has(currentDateKey);
+  const streakCursor = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
+  if (!todayActive) streakCursor.setDate(streakCursor.getDate() - 1);
+  let streakDays = 0;
+  while (activeDays.has(toKey(streakCursor)) && streakDays < 3650) {
+    streakDays += 1;
+    streakCursor.setDate(streakCursor.getDate() - 1);
+  }
+  const streakDots = last7.map((day) => ({ ...day, active: activeDays.has(day.key) }));
+
+  /* ---------------- Solde ---------------- */
   const balance =
-    11420 + transactions.reduce((acc, item) => acc + item.amount, 0);
-  const currentMonthKey = currentDateKey.slice(0, 7);
+    BASE_BALANCE + transactions.reduce((acc, item) => acc + item.amount, 0);
   const monthlyDelta = transactions
-    .filter((item) => item.date?.startsWith(currentMonthKey))
+    .filter((item) => item.date?.startsWith(monthPrefix))
     .reduce((acc, item) => acc + item.amount, 0);
 
-  const formattedFocus = `${String(Math.floor(focusSeconds / 60)).padStart(
-    2,
-    "0"
-  )}:${String(focusSeconds % 60).padStart(2, "0")}`;
+  const balanceAt = (key) =>
+    BASE_BALANCE +
+    transactions
+      .filter((item) => (item.date || "") <= key)
+      .reduce((sum, item) => sum + item.amount, 0);
+  const balanceSeries = last7.map((day) => balanceAt(day.key));
+  const balanceLabels = last7.map((day) => day.label);
+  const balanceDelta = balanceSeries[6] - balanceSeries[0];
+  const balancePct = balanceSeries[0]
+    ? Math.round((balanceDelta / Math.abs(balanceSeries[0])) * 100)
+    : 0;
+
+  const flowIns = last7.map((day) =>
+    transactions
+      .filter((item) => item.date === day.key && item.amount > 0)
+      .reduce((sum, item) => sum + item.amount, 0)
+  );
+  const flowOuts = last7.map((day) =>
+    transactions
+      .filter((item) => item.date === day.key && item.amount < 0)
+      .reduce((sum, item) => sum - item.amount, 0)
+  );
+  const weekIn = flowIns.reduce((a, b) => a + b, 0);
+  const weekOut = flowOuts.reduce((a, b) => a + b, 0);
+
+  const categoryTotals = transactions
+    .filter((item) => item.amount < 0 && (item.date || "").startsWith(monthPrefix))
+    .reduce((result, item) => {
+      const name = item.category || "Autre";
+      return { ...result, [name]: (result[name] || 0) + Math.abs(item.amount) };
+    }, {});
+  const categoryData = Object.entries(categoryTotals)
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+  const monthExpenseTotal = categoryData.reduce((sum, item) => sum + item.value, 0);
 
   /* Actions données */
   const toggleGoal = (id) => {
@@ -1047,18 +1553,145 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     const innerW = width - m.pad * 2;
     const canForm = !isPreview && m.medium && height >= 175 && width >= 210;
 
-    /* Taille de la valeur unique d'un widget minimum : proportionnelle au
-       plus petit côté, plafonnée pour rester raisonnable */
-    const miniMax = clamp(Math.round(Math.min(width, height) * 0.3), 14, 40);
+    /* Format minimum : valeur proportionnelle au plus petit côté (plafonnée) +
+       une petite phrase d'explication dessous */
+    const miniMax = clamp(Math.round(Math.min(width, height) * 0.27), 14, 36);
+    const miniCap = clamp(Math.round(Math.min(width, height) * 0.095), 10, 13);
     const miniSize = (text, extraEm = 0) =>
       fitFont(text, innerW, miniMax, 14, extraEm);
 
-    /* ---------------- OBJECTIFS ---------------- */
+    /* Gabarit commun des widgets-graphiques :
+       - mini     → valeur + explication (+ mini courbe si la hauteur le permet)
+       - large et bas → valeur à gauche, graphique à droite
+       - sinon    → valeur puis graphique pleine largeur */
+    const chartWidget = ({
+      Icon,
+      badge,
+      right = null,
+      heroText,
+      unit = null,
+      caption,
+      miniCaption = null,
+      spark = null,
+      draw,
+    }) => {
+      const extraEm = unit ? 0.9 : 0;
+
+      if (m.mini) {
+        const sparkH = clamp(Math.round(height * 0.17), 18, 30);
+        const showSpark =
+          !isPreview && spark && spark.length > 1 && height >= 125 && width >= 120;
+        return (
+          <MiniValue
+            size={miniSize(heroText, extraEm)}
+            caption={miniCaption || caption}
+            captionSize={miniCap}
+            extra={showSpark ? <Sparkline w={innerW} h={sparkH} values={spark} /> : null}
+          >
+            {heroText}
+            {unit ? <Unit>{unit}</Unit> : null}
+          </MiniValue>
+        );
+      }
+
+      const headerH = Math.round(m.label * 1.8);
+      const header = (
+        <div className="flex items-center justify-between gap-2">
+          <Badge Icon={Icon} size={m.label}>
+            {badge}
+          </Badge>
+          {right}
+        </div>
+      );
+      const heroBlock = (heroSize, maxLines) => (
+        <div className="min-w-0">
+          <p
+            style={{ fontSize: heroSize, lineHeight: 1 }}
+            className="whitespace-nowrap tabular-nums tracking-tight"
+          >
+            {heroText}
+            {unit ? <Unit>{unit}</Unit> : null}
+          </p>
+          <p
+            style={{
+              fontSize: m.label,
+              lineHeight: 1.25,
+              marginTop: Math.round(m.label * 0.4),
+            }}
+            className={`text-[var(--text-muted)] ${
+              maxLines >= 3 ? "line-clamp-3" : "line-clamp-2"
+            }`}
+          >
+            {caption}
+          </p>
+        </div>
+      );
+
+      /* Large et bas : valeur à gauche, graphique à droite */
+      if (!isPreview && width >= 250 && height < 200) {
+        const leftW = clamp(Math.round(innerW * 0.36), 92, 160);
+        const chartW = innerW - leftW - m.gap;
+        const chartH = Math.max(40, height - m.pad * 2 - headerH - m.gap);
+        const heroSize = fitFont(heroText, leftW, m.hero, 14, extraEm);
+
+        return (
+          <>
+            {header}
+            <div style={{ gap: m.gap }} className="flex min-h-0 flex-1 items-center">
+              <div style={{ width: leftW }} className="shrink-0">
+                {heroBlock(heroSize, 3)}
+              </div>
+              <div className="min-w-0 flex-1">{draw(chartW, chartH)}</div>
+            </div>
+          </>
+        );
+      }
+
+      /* Valeur puis graphique pleine largeur */
+      const heroSize = fitFont(heroText, innerW, m.hero, 16, extraEm);
+      const capLines = Math.min(
+        2,
+        Math.ceil((caption.length * m.label * 0.6) / Math.max(1, innerW))
+      );
+      const heroBlockH = heroSize + Math.round(m.label * (0.4 + 1.25 * capLines));
+      const chartH = clamp(
+        height - m.pad * 2 - headerH - heroBlockH - m.gap * 2,
+        0,
+        320
+      );
+
+      return (
+        <>
+          {header}
+          {heroBlock(heroSize, 2)}
+          {chartH >= 44 ? <div className="min-h-0">{draw(innerW, chartH)}</div> : null}
+        </>
+      );
+    };
+
+    const mutedRight = (text) => (
+      <span
+        style={{ fontSize: m.label }}
+        className="min-w-0 truncate tabular-nums text-[var(--text-muted)]"
+      >
+        {text}
+      </span>
+    );
+
+    /* ---------------- OBJECTIFS DU JOUR ---------------- */
     if (type === "goals") {
       const percentText = `${percent}%`;
 
       if (m.mini) {
-        return <MiniValue size={miniSize(percentText)}>{percentText}</MiniValue>;
+        return (
+          <MiniValue
+            size={miniSize(percentText)}
+            caption="objectifs atteints"
+            captionSize={miniCap}
+          >
+            {percentText}
+          </MiniValue>
+        );
       }
 
       const heroSize = fitFont(
@@ -1104,7 +1737,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                 style={{ fontSize: m.label, marginTop: Math.round(m.label * 0.4) }}
                 className="text-[var(--hero-muted)]"
               >
-                Progression
+                objectifs atteints
               </p>
             </div>
 
@@ -1219,13 +1852,136 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       );
     }
 
-    /* ---------------- BUDGET ---------------- */
-    if (type === "budget") {
-      const main = monthlyDelta >= 0 ? `+${monthlyDelta}` : `${monthlyDelta}`;
+    /* ---------------- RYTHME DE LA SEMAINE (page Objectifs) ---------------- */
+    if (type === "week") {
+      return chartWidget({
+        Icon: CalendarDays,
+        badge: "Semaine",
+        right: mutedRight(`${todayActions}/${dailyTarget} aujourd'hui`),
+        heroText: `${weekAvg}%`,
+        caption: dailyTarget
+          ? "de tes actions quotidiennes réalisées en moyenne cette semaine"
+          : "Ajoute une habitude quotidienne dans Objectifs",
+        miniCaption: dailyTarget
+          ? "d'actions réalisées cette semaine"
+          : "aucune habitude quotidienne",
+        spark: weekElapsed,
+        draw: (w, h) => (
+          <WeekBars
+            w={w}
+            h={h}
+            values={weekSeries}
+            labels={DAYS_LONG}
+            titles={weekTitles}
+            todayIdx={todayIdx}
+            font={Math.max(9, m.label - 1)}
+            avg={weekAvg}
+            showAvg={dailyTarget > 0}
+          />
+        ),
+      });
+    }
+
+    /* ---------------- SÉRIE (page Objectifs) ---------------- */
+    if (type === "streak") {
+      const streakText = `${streakDays}j`;
 
       if (m.mini) {
         return (
-          <MiniValue size={miniSize(main, 0.9)}>
+          <MiniValue
+            size={miniSize(streakText)}
+            caption="jours d'affilée avec une action"
+            captionSize={miniCap}
+          >
+            {streakText}
+          </MiniValue>
+        );
+      }
+
+      const heroSize = fitFont(streakText, innerW, m.hero, 16);
+      const dotSize = clamp(Math.floor((innerW - 6 * 6) / 7), 12, 28);
+      const dotFont = Math.max(9, m.label - 2);
+      const dotsH = dotSize + dotFont + 6;
+      const used =
+        m.pad * 2 +
+        Math.round(m.label * 1.8) +
+        heroSize +
+        Math.round(m.label * 1.7) +
+        m.gap * 3;
+      const showDots = isPreview || height - used >= dotsH;
+
+      return (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <Badge Icon={Flame} tone="dark" size={m.label}>
+              Série
+            </Badge>
+            <span
+              style={{ fontSize: m.label }}
+              className="min-w-0 truncate text-[var(--hero-muted)]"
+            >
+              {todayActive ? "fait aujourd'hui" : "à faire aujourd'hui"}
+            </span>
+          </div>
+
+          <div className="min-w-0">
+            <p
+              style={{ fontSize: heroSize, lineHeight: 1 }}
+              className="whitespace-nowrap tabular-nums tracking-tight"
+            >
+              {streakText}
+            </p>
+            <p
+              style={{
+                fontSize: m.label,
+                lineHeight: 1.25,
+                marginTop: Math.round(m.label * 0.4),
+              }}
+              className="line-clamp-2 text-[var(--hero-muted)]"
+            >
+              jours d'affilée avec au moins une action
+            </p>
+          </div>
+
+          {showDots ? (
+            <div className="flex items-end justify-between" aria-label="Activité des 7 derniers jours">
+              {streakDots.map((day) => (
+                <div key={day.key} className="flex flex-col items-center" style={{ gap: 3 }}>
+                  <span
+                    title={`${day.label} : ${day.active ? "action réalisée" : "aucune action"}`}
+                    style={{ width: dotSize, height: dotSize }}
+                    className={`rounded-full ${
+                      day.active
+                        ? "bg-[var(--hero-ring-fill)]"
+                        : "bg-[var(--hero-ring-track)]"
+                    }`}
+                  />
+                  <span
+                    style={{ fontSize: dotFont }}
+                    className="text-[var(--hero-muted)]"
+                  >
+                    {day.label.charAt(0)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </>
+      );
+    }
+
+    /* ---------------- BUDGET & SOLDE (page Solde) ---------------- */
+    if (type === "budget") {
+      const main = monthlyDelta >= 0 ? `+${monthlyDelta}` : `${monthlyDelta}`;
+      const meaning = monthlyDelta >= 0 ? "d'excédent" : "de déficit";
+
+      if (m.mini) {
+        return (
+          <MiniValue
+            size={miniSize(main, 0.9)}
+            caption={`${monthlyDelta >= 0 ? "excédent" : "déficit"} ce mois-ci`}
+            captionSize={miniCap}
+          >
             {main}
             <Unit>Da</Unit>
           </MiniValue>
@@ -1240,12 +1996,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             <Badge Icon={TrendingUp} size={m.label}>
               Budget
             </Badge>
-            <span
-              style={{ fontSize: m.label }}
-              className="min-w-0 truncate tabular-nums text-[var(--text-muted)]"
-            >
-              {balance.toLocaleString("fr-FR")} Da
-            </span>
+            {mutedRight(`Solde ${fmt(balance)} Da`)}
           </div>
 
           <div>
@@ -1257,10 +2008,14 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
               <Unit>Da</Unit>
             </p>
             <p
-              style={{ fontSize: m.label, marginTop: Math.round(m.label * 0.5) }}
-              className="text-[var(--text-muted)]"
+              style={{
+                fontSize: m.label,
+                lineHeight: 1.25,
+                marginTop: Math.round(m.label * 0.5),
+              }}
+              className="line-clamp-2 text-[var(--text-muted)]"
             >
-              Ce mois-ci
+              {meaning} ce mois-ci (entrées − sorties)
             </p>
           </div>
 
@@ -1299,27 +2054,141 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
       );
     }
 
-    /* ---------------- ALERTES ---------------- */
+    /* ---------------- ÉVOLUTION DU SOLDE (page Solde) ---------------- */
+    if (type === "balance") {
+      return chartWidget({
+        Icon: Wallet,
+        badge: "Solde",
+        right: (
+          <span
+            style={{ fontSize: m.label }}
+            className={`inline-flex shrink-0 items-center gap-1 tabular-nums ${
+              balanceDelta >= 0
+                ? "text-[var(--accent-primary)]"
+                : "text-[var(--pending-text)]"
+            }`}
+          >
+            <TrendingUp
+              style={{ width: m.label + 1, height: m.label + 1 }}
+              className={balanceDelta < 0 ? "-scale-y-100" : ""}
+              aria-hidden="true"
+            />
+            {balancePct > 0 ? "+" : ""}
+            {balancePct}%
+          </span>
+        ),
+        heroText: fmt(balance),
+        unit: "Da",
+        caption: `solde actuel · ${balanceDelta >= 0 ? "+" : "−"}${fmt(
+          Math.abs(balanceDelta)
+        )} Da sur 7 jours`,
+        miniCaption: "solde actuel",
+        spark: balanceSeries,
+        draw: (w, h) => (
+          <LineArea
+            w={w}
+            h={h}
+            values={balanceSeries}
+            labels={balanceLabels}
+            font={Math.max(9, m.label - 1)}
+          />
+        ),
+      });
+    }
+
+    /* ---------------- ENTRÉES & SORTIES (page Solde) ---------------- */
+    if (type === "flow") {
+      const legendFont = Math.max(9, m.label - 1);
+      return chartWidget({
+        Icon: BarChart3,
+        badge: "Flux",
+        right:
+          width >= 230 ? (
+            <span
+              style={{ fontSize: legendFont }}
+              className="flex min-w-0 items-center gap-2 text-[var(--text-muted)]"
+            >
+              <span className="flex items-center gap-1">
+                <i className="h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
+                Entrées
+              </span>
+              <span className="flex items-center gap-1">
+                <i className="h-2 w-2 rounded-full bg-[var(--text-muted)]" />
+                Sorties
+              </span>
+            </span>
+          ) : null,
+        heroText: fmt(weekOut),
+        unit: "Da",
+        caption: `dépensés sur 7 jours · entrées : +${fmt(weekIn)} Da`,
+        miniCaption: "dépensés sur 7 jours",
+        spark: flowOuts,
+        draw: (w, h) => (
+          <GroupedBars
+            w={w}
+            h={h}
+            ins={flowIns}
+            outs={flowOuts}
+            labels={balanceLabels}
+            font={Math.max(9, m.label - 1)}
+          />
+        ),
+      });
+    }
+
+    /* ---------------- DÉPENSES PAR CATÉGORIE (page Solde) ---------------- */
+    if (type === "spending") {
+      const top = categoryData[0];
+      return chartWidget({
+        Icon: PieChart,
+        badge: "Dépenses",
+        right: mutedRight(
+          `${categoryData.length} catégorie${categoryData.length > 1 ? "s" : ""}`
+        ),
+        heroText: fmt(monthExpenseTotal),
+        unit: "Da",
+        caption: top
+          ? `dépensés ce mois-ci · surtout en ${top.name} (${Math.round(
+              (top.value / monthExpenseTotal) * 100
+            )}%)`
+          : "aucune dépense enregistrée ce mois-ci",
+        miniCaption: "dépensés ce mois-ci",
+        draw: (w, h) => (
+          <Donut
+            w={w}
+            h={h}
+            data={categoryData}
+            total={monthExpenseTotal}
+            font={Math.max(10, m.label)}
+          />
+        ),
+      });
+    }
+
+    /* ---------------- ALERTES (page Alertes) ---------------- */
     if (type === "alerts") {
       if (m.mini) {
         const count = String(alerts.length);
+        const iconSize = clamp(Math.round(height * 0.17), 13, 20);
         return (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center">
-            <BellRing
-              style={{
-                width: clamp(Math.round(height * 0.2), 14, 24),
-                height: clamp(Math.round(height * 0.2), 14, 24),
-              }}
-              className="text-[var(--accent-primary)]"
-              aria-hidden="true"
-            />
-            <p
-              style={{ fontSize: miniSize(count), lineHeight: 1 }}
-              className="tabular-nums"
-            >
-              {count}
-            </p>
-          </div>
+          <MiniValue
+            size={Math.min(30, miniSize(count))}
+            caption={
+              criticalAlerts
+                ? `alertes dont ${criticalAlerts} prioritaire${criticalAlerts > 1 ? "s" : ""}`
+                : "alertes à traiter"
+            }
+            captionSize={miniCap}
+            icon={
+              <BellRing
+                style={{ width: iconSize, height: iconSize }}
+                className="text-[var(--accent-primary)]"
+                aria-hidden="true"
+              />
+            }
+          >
+            {count}
+          </MiniValue>
         );
       }
 
@@ -1334,7 +2203,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
         : clamp(
             Math.floor((height - fixed + m.gap) / (alertH + m.gap)),
             1,
-            alerts.length
+            Math.max(1, alerts.length)
           );
 
       return (
@@ -1343,284 +2212,49 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             <Badge Icon={BellRing} size={m.label}>
               Alertes
             </Badge>
-            <span
-              style={{ fontSize: m.label }}
-              className="tabular-nums text-[var(--text-muted)]"
-            >
-              {alerts.length}
-            </span>
-          </div>
-
-          <div style={{ gap: m.gap }} className="flex min-h-0 flex-col">
-            {alerts.slice(0, visibleAlerts).map((alert) => (
-              <div
-                key={alert.id}
-                style={{ fontSize: m.body, padding: itemPad }}
-                className="rounded-[16px] bg-[var(--page-bg)] leading-[1.35]"
-              >
-                <p
-                  style={{ fontSize: m.label, marginBottom: 2 }}
-                  className="tabular-nums text-[var(--accent-primary)]"
-                >
-                  {alert.time}
-                </p>
-                <p
-                  className={`break-words text-[var(--text-primary)] ${
-                    lines === 3 ? "line-clamp-3" : "line-clamp-2"
-                  }`}
-                >
-                  {alert.message}
-                </p>
-              </div>
-            ))}
-          </div>
-        </>
-      );
-    }
-
-    /* ---------------- FOCUS ---------------- */
-    if (type === "focus") {
-      if (m.mini) {
-        return (
-          <MiniValue size={miniSize(formattedFocus)}>{formattedFocus}</MiniValue>
-        );
-      }
-
-      const ctlIcon = Math.round(m.ctl * 0.42);
-      const ctlsW = m.ctl * 2 + 6;
-      const timeSize = m.stack
-        ? fitFont(
-            formattedFocus,
-            innerW,
-            Math.min(Math.round(m.hero * 1.3), Math.round(height * 0.28), 52),
-            18
-          )
-        : fitFont(
-            formattedFocus,
-            isPreview ? innerW : innerW - ctlsW - m.gap,
-            m.hero,
-            16
-          );
-
-      const controls = !isPreview ? (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setFocusRunning((p) => !p)}
-            aria-label={focusRunning ? "Pause" : "Démarrer"}
-            style={{ width: m.ctl, height: m.ctl }}
-            className={`inline-flex items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--hero-text)] ${FOCUS}`}
-          >
-            {focusRunning ? (
-              <Pause
-                style={{ width: ctlIcon, height: ctlIcon }}
-                aria-hidden="true"
-              />
-            ) : (
-              <Play
-                style={{ width: ctlIcon, height: ctlIcon }}
-                aria-hidden="true"
-              />
+            {mutedRight(
+              criticalAlerts
+                ? `${alerts.length} à traiter · ${criticalAlerts} prioritaire${criticalAlerts > 1 ? "s" : ""}`
+                : `${alerts.length} à traiter`
             )}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFocusRunning(false);
-              setFocusSeconds(25 * 60);
-            }}
-            aria-label="Réinitialiser"
-            style={{ width: m.ctl, height: m.ctl }}
-            className={`inline-flex items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--page-bg)] text-[var(--accent-primary)] ${FOCUS}`}
-          >
-            <RotateCcw
-              style={{ width: ctlIcon, height: ctlIcon }}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-      ) : null;
-
-      return (
-        <>
-          <Badge Icon={Clock} size={m.label}>
-            Focus
-          </Badge>
-          {m.stack ? (
-            <div
-              style={{ gap: m.gap }}
-              className="flex min-h-0 flex-1 flex-col items-center justify-center"
-            >
-              <p
-                style={{ fontSize: timeSize, lineHeight: 1 }}
-                className="whitespace-nowrap tabular-nums tracking-tight"
-              >
-                {formattedFocus}
-              </p>
-              {controls}
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              <p
-                style={{ fontSize: timeSize, lineHeight: 1 }}
-                className="whitespace-nowrap tabular-nums tracking-tight"
-              >
-                {formattedFocus}
-              </p>
-              {controls}
-            </div>
-          )}
-        </>
-      );
-    }
-
-    /* ---------------- MÉMO ---------------- */
-    if (type === "note") {
-      if (m.mini) {
-        return (
-          <div className="flex h-full w-full items-center justify-center text-center">
-            <p
-              style={{ fontSize: Math.max(11, m.body), lineHeight: 1.3 }}
-              className="line-clamp-4 break-words text-[var(--text-muted)]"
-            >
-              {quickNote}
-            </p>
           </div>
-        );
-      }
 
-      return (
-        <>
-          <Badge Icon={StickyNote} tone="warm" size={m.label}>
-            Mémo
-          </Badge>
-          {isPreview ? (
-            <p
-              style={{ fontSize: m.body, lineHeight: 1.4 }}
-              className="line-clamp-2 break-words text-[var(--text-muted)]"
-            >
-              {quickNote}
-            </p>
-          ) : (
-            <textarea
-              value={quickNote}
-              onChange={(e) => setQuickNote(e.target.value)}
-              style={{
-                fontSize: m.body,
-                lineHeight: 1.4,
-                padding: Math.round(m.body * 0.7),
-              }}
-              className={`min-h-0 w-full flex-1 resize-none rounded-[16px] bg-[var(--page-bg)] text-[var(--text-primary)] ${FOCUS}`}
-            />
-          )}
-        </>
-      );
-    }
-
-    /* ---------------- SÉRIE ---------------- */
-    if (type === "streak") {
-      const streakText = `${streakDays}j`;
-
-      if (m.mini) {
-        return <MiniValue size={miniSize(streakText)}>{streakText}</MiniValue>;
-      }
-
-      const btnW = Math.round(m.label * 4.4);
-      const heroSize = fitFont(
-        streakText,
-        isPreview ? innerW : innerW - btnW - m.gap,
-        m.hero,
-        16
-      );
-
-      return (
-        <>
-          <Badge Icon={Flame} tone="dark" size={m.label}>
-            Série
-          </Badge>
-          <div className="flex items-end justify-between gap-2">
-            <p
-              style={{ fontSize: heroSize, lineHeight: 1 }}
-              className="whitespace-nowrap tabular-nums tracking-tight"
-            >
-              {streakText}
-            </p>
-            {!isPreview ? (
-              <button
-                type="button"
-                disabled={streakCheckedToday}
-                onClick={() => {
-                  setStreakDays((d) => d + 1);
-                  setStreakCheckedToday(true);
-                }}
-                style={{
-                  fontSize: m.label,
-                  paddingInline: Math.round(m.label * 1.1),
-                  paddingBlock: Math.round(m.label * 0.55),
-                }}
-                className={`shrink-0 rounded-full bg-[var(--hero-text)] leading-none text-[var(--text-primary)] disabled:opacity-60 ${FOCUS}`}
-              >
-                {streakCheckedToday ? "OK" : "+1j"}
-              </button>
-            ) : null}
-          </div>
-        </>
-      );
-    }
-
-    /* ---------------- HUMEUR ---------------- */
-    if (type === "mood") {
-      const moods = ["Motivé", "Calme", "Focus", "Zen"];
-
-      if (m.mini) {
-        return (
-          <MiniValue size={miniSize(selectedMood)}>{selectedMood}</MiniValue>
-        );
-      }
-
-      return (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <Badge Icon={Smile} size={m.label}>
-              Humeur
-            </Badge>
-            <span
-              style={{ fontSize: m.label }}
-              className="min-w-0 truncate text-[var(--text-muted)]"
-            >
-              {selectedMood}
-            </span>
-          </div>
-          {!isPreview ? (
-            <div
-              style={{
-                gap: Math.max(4, Math.round(m.gap / 2)),
-                gridTemplateColumns: `repeat(${
-                  width >= 320 ? 4 : 2
-                }, minmax(0, 1fr))`,
-              }}
-              className="grid"
-            >
-              {moods.map((mood) => (
-                <button
-                  key={mood}
-                  type="button"
-                  onClick={() => setSelectedMood(mood)}
-                  style={{
-                    fontSize: m.body,
-                    paddingBlock: Math.round(m.body * 0.55),
-                  }}
-                  className={`truncate rounded-[14px] px-1.5 transition-colors ${
-                    selectedMood === mood
-                      ? "bg-[var(--accent-primary)] text-[var(--hero-text)]"
-                      : "bg-[var(--page-bg)] text-[var(--text-muted)]"
-                  } ${FOCUS}`}
+          {alerts.length ? (
+            <div style={{ gap: m.gap }} className="flex min-h-0 flex-col">
+              {alerts.slice(0, visibleAlerts).map((alert) => (
+                <div
+                  key={alert.id}
+                  style={{ fontSize: m.body, padding: itemPad }}
+                  className="rounded-[16px] bg-[var(--page-bg)] leading-[1.35]"
                 >
-                  {mood}
-                </button>
+                  <p
+                    style={{ fontSize: m.label, marginBottom: 2 }}
+                    className={`tabular-nums ${
+                      alert.priority === 0
+                        ? "text-[var(--pending-text)]"
+                        : "text-[var(--accent-primary)]"
+                    }`}
+                  >
+                    {alert.time}
+                  </p>
+                  <p
+                    className={`break-words text-[var(--text-primary)] ${
+                      lines === 3 ? "line-clamp-3" : "line-clamp-2"
+                    }`}
+                  >
+                    {alert.message}
+                  </p>
+                </div>
               ))}
             </div>
-          ) : null}
+          ) : (
+            <p
+              style={{ fontSize: m.body }}
+              className="text-[var(--text-muted)]"
+            >
+              Tout est à jour : aucune alerte pour le moment.
+            </p>
+          )}
         </>
       );
     }
@@ -1797,7 +2431,8 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                 className="h-11 w-11 object-contain lg:hidden"
               />
 
-              <div className="relative hidden h-12 min-w-[160px] items-center lg:flex">
+              {/* Logo agrandi sur desktop (mobile inchangé) */}
+              <div className="relative hidden h-[72px] min-w-[250px] items-center lg:flex">
                 <motion.img
                   src={activeIcon}
                   alt="RemindMe!"
@@ -1807,7 +2442,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                     scale: showFullLogoDesktop ? 0.85 : 1,
                   }}
                   transition={{ duration: 0.35, ease: EASE_SMOOTH }}
-                  className="pointer-events-none absolute left-0 h-11 w-11 object-contain"
+                  className="pointer-events-none absolute left-0 h-16 w-16 object-contain"
                 />
                 <motion.img
                   src={activeLogo}
@@ -1818,7 +2453,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                     x: showFullLogoDesktop ? 0 : 8,
                   }}
                   transition={{ duration: 0.4, ease: EASE_SMOOTH }}
-                  className="h-11 w-auto object-contain"
+                  className="h-16 w-auto object-contain"
                 />
               </div>
             </a>
@@ -2171,7 +2806,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                                 : "border border-[var(--border-color)]/60 bg-[var(--page-bg)]"
                             }`}
                           >
-                            {renderWidgetInner(spec.type, 280, 150, true)}
+                            {renderWidgetInner(spec.type, 280, 200, true)}
                           </div>
                         </div>
 
