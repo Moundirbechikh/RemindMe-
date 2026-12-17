@@ -37,25 +37,25 @@ const FEATURES = [
   {
     Icon: Target,
     title: "Objectifs centralisés",
-    text: "Suis tes habitudes et tâches au même endroit.",
+    text: "Suis tes habitudes et tâches quotidiennes au même endroit sans rien oublier.",
     mobileText: "Habitudes et tâches réunies.",
   },
   {
     Icon: Wallet,
     title: "Suivi d'argent clair",
-    text: "Visualise tes entrées, sorties et ton solde.",
+    text: "Visualise instantanément tes entrées, sorties et l'évolution de ton solde.",
     mobileText: "Entrées, sorties et solde.",
   },
   {
     Icon: LayoutGrid,
     title: "Dashboard 100 % modulable",
-    text: "Redimensionne et agence tes widgets librement.",
+    text: "Redimensionne et agence tes widgets librement selon ton rythme.",
     mobileText: "Taille et place des widgets libres.",
   },
   {
     Icon: Lightbulb,
     title: "1 info par jour",
-    text: "Une anecdote simple et captivante chaque matin.",
+    text: "Une anecdote simple et captivante chaque matin pour nourrir ta curiosité.",
     mobileText: "Une info rapide chaque matin.",
   },
 ];
@@ -501,7 +501,7 @@ function PlayHandle({ axis, style, dragging, label, onPointerDown, onKeyDown }) 
 }
 
 /* Carte « jeu » : 3 widgets que l'on redimensionne avec les poignées.
-   Les tailles sont des parts de la grille → impossible de sortir de la carte. */
+   Les tailles sont des parts de la grille ? impossible de sortir de la carte. */
 function WidgetPlayground({ split, onChange }) {
   const gridRef = useRef(null);
   const [box, setBox] = useState({ w: 470, h: 410 });
@@ -669,20 +669,28 @@ function AlertsExplanationPanel({ active = true }) {
   }`;
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 lg:gap-4">
+    <div className="relative h-full min-h-0 min-w-0">
       <article
         style={stagger(0)}
-        className={`${fade} flex min-h-0 min-w-0 flex-1 flex-col items-end justify-between rounded-[24px] p-5 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:p-6`}
+        className={`${fade} relative flex h-[calc(100%-118px)] min-h-0 min-w-0 flex-col justify-between overflow-hidden rounded-[24px] pr-7 pt-7 pb-7 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)]`}
       >
-        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[14px] text-[var(--hero-badge-text)] ">
-          <BellRing className="h-5 w-5" aria-hidden="true" />
-          Alertes
-        </span>
-        <div>
-          <h3 className="text-[22px] text-center leading-[29px] lg:text-[26px] lg:leading-[31px]">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[var(--hero-ring-fill)]/15 blur-xl"
+        />
+
+        <div className="relative z-10 flex items-center justify-between gap-2 pl-7">
+          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3.5 py-1.5 text-[13px] text-[var(--hero-badge-text)]">
+            <BellRing className="h-4 w-4 text-[var(--hero-ring-fill)]" aria-hidden="true" />
+            Alertes
+          </span>
+        </div>
+
+        <div className="relative z-10 my-auto pl-7 py-2">
+          <h3 className="max-w-[88%] text-[24px] leading-[31px] lg:text-[28px] lg:leading-[35px]">
             Notifications sous forme d'alertes
           </h3>
-          <p className="mt-2 text-[13px] text-center leading-[20px] text-[var(--hero-muted)] lg:text-[16px]">
+          <p className="mt-2.5 max-w-[88%] text-[14px] leading-[21px] text-[var(--hero-muted)] lg:text-[15px] lg:leading-[23px]">
             Sois informé des objectifs, dépenses et découvertes du jour, sans
             vérifier ton écran manuellement.
           </p>
@@ -691,16 +699,16 @@ function AlertsExplanationPanel({ active = true }) {
 
       <article
         style={stagger(1)}
-        className={`${CARD} ${fade} flex min-h-[118px] shrink-0 items-center gap-4 p-4 lg:p-5`}
+        className={`${CARD} ${fade} absolute bottom-4 right-3 z-20 flex min-h-[145px] w-[60%] items-center gap-3 overflow-hidden rounded-[22px] p-3.5 pl-4 lg:p-6`}
       >
-        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-[var(--pending-bg)] text-[var(--pending-text)]">
-          <BellRing className="h-6 w-6" aria-hidden="true" />
+        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-[var(--container-high)] text-[var(--accent-primary)]">
+          <BellRing className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] text-[var(--accent-primary)]">
+          <p className="text-[11px] tracking-wide text-[var(--accent-primary)] lg:text-[12px]">
             Aujourd'hui · 18:00
           </p>
-          <p className="mt-1 text-[14px] leading-[21px] lg:text-[16px]">
+          <p className="mt-1 text-[13px] leading-[18px] lg:text-[14px] lg:leading-[20px] pb-2">
             Il te reste 2 objectifs aujourd'hui et ton budget est dans le vert.
           </p>
         </div>
@@ -772,19 +780,24 @@ function FeatureCard({ Icon, title, text, mobileText, className = "" }) {
   return (
     <motion.article
       variants={featureCardVariants}
-      className={`${CARD} flex flex-col justify-between gap-3 p-5 lg:p-6 ${className}`}
+      className={`relative flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-[24px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 [box-shadow:var(--card-shadow)] lg:p-7 ${className}`}
     >
-      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--container-high)] text-[var(--accent-primary)] lg:h-12 lg:w-12">
-        <Icon className="h-5 w-5 lg:h-6 lg:w-6" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <h3 className="text-[16px] leading-[22px] lg:text-[20px] lg:leading-[26px]">
+
+
+      <div className="flex items-center">
+        <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-[var(--container-high)] text-[var(--accent-primary)]">
+          <Icon className="h-8 w-8" aria-hidden="true" />
+        </span>
+      </div>
+
+      <div className="min-w-0 space-y-2">
+        <h3 className="text-[22px] leading-[28px] lg:text-[26px] lg:leading-[32px]">
           {title}
         </h3>
-        <p className="mt-1 hidden text-[13px] leading-[19px] text-[var(--text-muted)] lg:block lg:text-[15px] lg:leading-[22px]">
+        <p className="hidden text-[15px] leading-[22px] text-[var(--text-muted)] lg:block lg:text-[16px] lg:leading-[24px]">
           {text}
         </p>
-        <p className="mt-1 text-[13px] leading-[19px] text-[var(--text-muted)] lg:hidden">
+        <p className="text-[14px] leading-[20px] text-[var(--text-muted)] lg:hidden">
           {mobileText || text}
         </p>
       </div>
@@ -1076,7 +1089,7 @@ function HeroBody({ onLoginClick, onDashboardClick }) {
                     <motion.div
                       ref={trackRef}
                       style={{ x }}
-                      className="relative flex gap-5 px-1 will-change-transform"
+                      className="relative flex h-[calc(clamp(300px,42dvh,380px)-1px)] items-stretch gap-5 px-1 will-change-transform"
                     >
                       {FEATURES.map(({ Icon, title, text, mobileText }) => (
                         <FeatureCard
@@ -1085,7 +1098,7 @@ function HeroBody({ onLoginClick, onDashboardClick }) {
                           title={title}
                           text={text}
                           mobileText={mobileText}
-                          className="min-h-[clamp(185px,30dvh,230px)] shrink-0 basis-[calc((100%_-_1.25rem)_/_2)]"
+                          className="h-full shrink-0 basis-[calc((100%_-_1.25rem)_/_2)]"
                         />
                       ))}
                     </motion.div>
@@ -1674,7 +1687,7 @@ function MobileAlertCard() {
 function MobileFeatureCard({ Icon, title, text }) {
   return (
     <article
-      className={`flex w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 text-center [box-shadow:var(--card-shadow)] ${MOBILE_FEATURE_H}`}
+      className={`flex w-full flex-col justify-between rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] p-6 text-center [box-shadow:var(--hero-shadow)] ${MOBILE_FEATURE_H}`}
     >
       <span className="mx-auto inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-[var(--container-high)] text-[var(--accent-primary)]">
         <Icon className="h-8 w-8" aria-hidden="true" />
