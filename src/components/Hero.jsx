@@ -294,8 +294,8 @@ function AlertsExplanationPanel({ active = true }) {
         style={stagger(0)}
         className={`${fade} flex min-h-[220px] min-w-0 flex-col items-end justify-between rounded-[24px] p-5 text-[var(--hero-text)] [background:var(--hero-bg)] [box-shadow:var(--hero-shadow)] lg:p-6`}
       >
-        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[18px] text-[var(--hero-badge-text)] ">
-          <BellRing className="h-8 w-8" aria-hidden="true" />
+        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--hero-badge-bg)] px-3 py-1 text-[14px] text-[var(--hero-badge-text)] ">
+          <BellRing className="h-5 w-5" aria-hidden="true" />
           Alertes
         </span>
         <div>

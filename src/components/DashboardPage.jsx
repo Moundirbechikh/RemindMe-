@@ -909,7 +909,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
 
   /* État des lignes, du bloc Bonjour modulable sur desktop, et de l'édition */
   const [rows, setRows] = useState(INITIAL_ROWS);
-  const [headerDesktopWidthPct, setHeaderDesktopWidthPct] = useState(100); // min 50%, max 100%
   const [headerDesktopWidgets, setHeaderDesktopWidgets] = useState([]); // widgets placés à droite du Bonjour sur desktop
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true
@@ -924,7 +923,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
 
   const [showFullLogoDesktop, setShowFullLogoDesktop] = useState(false);
   const boardRef = useRef(null);
-  const headerBandRef = useRef(null);
 
   const pushNotice = (text, tone = "info") => {
     setNotice({ id: Date.now(), text, tone });
@@ -1220,36 +1218,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     pushNotice("Widget retiré.", "info");
   };
 
-  /* Redimensionne le bloc "Bonjour Moundir, savais-tu ?" sur DESKTOP uniquement (min 50%, max 100%) */
-  const startResizeHeaderDesktop = (e) => {
-    if (!editMode || !isDesktop) return;
-    e.preventDefault();
-    e.stopPropagation();
-
-    const bandEl = headerBandRef.current;
-    const bandW = bandEl ? bandEl.getBoundingClientRect().width : 960;
-    const startX = e.clientX;
-    const startPct = headerDesktopWidthPct;
-
-    setResizingId("header-bonjour");
-
-    const onMove = (moveEv) => {
-      const dx = moveEv.clientX - startX;
-      const deltaPct = (dx / Math.max(1, bandW)) * 100;
-      const nextPct = clamp(Math.round(startPct + deltaPct), 50, 100);
-      setHeaderDesktopWidthPct(nextPct);
-    };
-
-    const onUp = () => {
-      setResizingId(null);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  };
-
   /* Redimensionne un widget : droite/bas = agrandir, gauche/haut = rétrécir.
      - dans une pile, la largeur est commune à toute la colonne
      - un widget qui prend la hauteur de la pile ne change que de largeur */
@@ -1536,11 +1504,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
 
     setRows((prev) => removeFromRows(prev, movingItem.id));
     setHeaderDesktopWidgets((prev) => [...prev, movingItem]);
-
-    /* Si le bloc Bonjour était à 100%, on le passe à 50% pour laisser la place à droite */
-    if (headerDesktopWidthPct > 80) {
-      setHeaderDesktopWidthPct(50);
-    }
 
     resetDrag();
   };
@@ -2393,26 +2356,6 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
     );
   };
 
-  /* Calcule la largeur du bloc Bonjour sur desktop :
-     - Minimum 50%
-     - S'il y a des widgets à droite sur desktop (ex: 20%), le texte prend l'espace restant (jusqu'à 80% ou 100%)
-  */
-  const desktopRightUsedPct =
-    isDesktop && headerDesktopWidgets.length > 0
-      ? Math.min(
-          50,
-          Math.round(
-            (headerDesktopWidgets.reduce((s, it) => s + it.width, 0) /
-              Math.max(1, getBoardWidth())) *
-              100
-          )
-        )
-      : 0;
-
-  const effectiveHeaderWidthPct = isDesktop
-    ? Math.max(50, Math.min(100, headerDesktopWidthPct, 100 - desktopRightUsedPct))
-    : 100;
-
   return (
     <MotionConfig reducedMotion="user">
       <section
@@ -2545,16 +2488,15 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
             ) : null}
           </AnimatePresence>
 
-          {/* ---------- Bande haute : "Bonjour Moundir, savais-tu ?" modulable uniquement sur desktop (min 50%, texte centré) ---------- */}
+          {/* ---------- Bande haute : accueil et zone widgets desktop en 60/40 ---------- */}
           <div
-            ref={headerBandRef}
             onDragOver={(e) => {
               if (!editMode || !isDesktop) return;
               e.preventDefault();
               setDragOverTarget({ zone: "headerRight" });
             }}
             onDrop={handleDropOnHeaderRightDesktop}
-            className="flex w-full flex-col items-center gap-4 lg:flex-row lg:items-stretch lg:justify-between"
+            className="flex w-full flex-col items-center gap-4 lg:flex-row lg:items-stretch lg:gap-0"
           >
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -2563,8 +2505,11 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
               style={
                 isDesktop
                   ? {
-                      width: `${effectiveHeaderWidthPct}%`,
-                      minWidth: "50%",
+                      width:
+                        headerDesktopWidgets.length > 0 || editMode
+                          ? "60%"
+                          : "100%",
+                      flexShrink: 0,
                       containerType: "inline-size",
                     }
                   : undefined
@@ -2575,12 +2520,11 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                   : ""
               }`}
             >
-              {/* Sur desktop, le texte grandit avec la largeur du bloc (cqw) :
-                  grand à 100 %, toujours lisible à 50 %. Mobile inchangé. */}
+              {/* Taille fixe sur desktop pour conserver le rendu initial; mobile inchangé. */}
               <h1
                 style={
                   isDesktop
-                    ? { fontSize: "clamp(44px, 6.4cqw, 78px)", lineHeight: 1.08 }
+                    ? { fontSize: "78px", lineHeight: 1.08 }
                     : undefined
                 }
                 className="text-center text-[42px] leading-[46px] tracking-tight [text-wrap:balance] sm:text-[48px] sm:leading-[52px]"
@@ -2600,38 +2544,20 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
               <p
                 style={
                   isDesktop
-                    ? { fontSize: "clamp(22px, 2.4cqw, 32px)", lineHeight: 1.35 }
+                    ? { fontSize: "32px", lineHeight: 1.35 }
                     : undefined
                 }
                 className="max-w-[30ch] text-center text-[19px] leading-[27px] text-[var(--text-muted)] [text-wrap:pretty] sm:max-w-[42ch] lg:max-w-[40ch]"
               >
                 {DAILY_FACT}
               </p>
-
-              {/* Poignée de redimensionnement horizontal : active UNIQUEMENT sur desktop en mode crayon */}
-              {editMode && isDesktop ? (
-                <button
-                  type="button"
-                  onPointerDown={startResizeHeaderDesktop}
-                  aria-label="Redimensionner la largeur du message d'accueil"
-                  title="Glisser droite/gauche pour ajuster (min 50%)"
-                  className={`touch-none absolute bottom-0 right-0 z-20 inline-flex h-8 w-8 cursor-ew-resize items-end justify-end p-[7px] text-[var(--accent-primary)] transition-opacity ${
-                    resizingId === "header-bonjour"
-                      ? "opacity-100"
-                      : "opacity-60 hover:opacity-100"
-                  } ${FOCUS}`}
-                >
-                  <CornerGrip className="h-3 w-3" />
-                </button>
-              ) : null}
             </motion.div>
 
             {/* Zone droite desktop si des widgets sont placés à côté du texte */}
             {isDesktop &&
-            (headerDesktopWidgets.length > 0 ||
-              (editMode && effectiveHeaderWidthPct < 100)) ? (
+            (headerDesktopWidgets.length > 0 || editMode) ? (
               <div
-                style={{ width: `${100 - effectiveHeaderWidthPct}%`, gap: GRID_GAP }}
+                style={{ width: "40%", gap: GRID_GAP }}
                 className={`flex min-w-0 flex-wrap items-center justify-center rounded-[28px] transition-colors ${
                   editMode && headerDesktopWidgets.length === 0
                     ? "border border-dashed border-[var(--border-color)] p-3 text-center text-[12px] text-[var(--text-muted)]"
