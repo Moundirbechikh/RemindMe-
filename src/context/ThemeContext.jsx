@@ -1,24 +1,41 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    const saved = window.localStorage.getItem("remindme-theme");
+    let saved = "A";
+    try {
+      saved = window.localStorage.getItem("remindme-theme") || "A";
+    } catch {
+      // Continue with the default blue theme when browser storage is unavailable.
+    }
     return saved === "B" ? "B" : "A";
   });
+  const [themeLocked, setThemeLocked] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem("remindme-theme", theme);
+    try {
+      window.localStorage.setItem("remindme-theme", theme);
+    } catch {
+      // The in-memory theme still works when browser storage is unavailable.
+    }
   }, [theme]);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
+    if (themeLocked) return;
     setTheme((current) => (current === "A" ? "B" : "A"));
-  };
+  }, [themeLocked]);
+
+  const setAccountTheme = useCallback((accountTheme, authenticated) => {
+    setThemeLocked(Boolean(authenticated));
+    if (!authenticated) return;
+    if (accountTheme === "A" || accountTheme === "B") setTheme(accountTheme);
+  }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, setAccountTheme, canSwitchTheme: !themeLocked }}>
       {children}
     </ThemeContext.Provider>
   );

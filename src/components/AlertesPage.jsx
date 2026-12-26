@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
@@ -8,10 +8,11 @@ import {
   Clock3,
   RotateCcw,
   Target,
+  X,
 } from "lucide-react";
 import AppPageShell from "./AppPageShell";
-import usePersistentState from "../hooks/usePersistentState";
-import { createInitialGoals } from "../data/goalData";
+import { useUserData } from "../context/UserDataContext";
+import { listAlertStates, setAlertState } from "../services/appsScriptApi";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2";
@@ -176,12 +177,21 @@ const makeAutomaticAlerts = (goals) => {
   );
 };
 
-export default function AlertesPage({ onLogoutClick }) {
-  const [goals] = usePersistentState("remindme-goals-v2", createInitialGoals);
-  const [readIds, setReadIds] = usePersistentState("remindme-alerts-read-v2", []);
+export default function AlertesPage({ token, onLogoutClick }) {
+  const { goals, loading, error: dataError } = useUserData();
+  const [alertStates, setAlertStates] = useState([]);
+  const [statesLoading, setStatesLoading] = useState(true);
+  const [stateError, setStateError] = useState("");
   const [filter, setFilter] = useState("Tout");
   const alerts = useMemo(() => makeAutomaticAlerts(goals), [goals]);
-  const visibleAlerts = alerts.filter(
+  const stateById = useMemo(
+    () => Object.fromEntries(alertStates.map((state) => [String(state.alert_id), state])),
+    [alertStates]
+  );
+  const isRead = (alertId) => stateById[String(alertId)]?.is_read === true || stateById[String(alertId)]?.is_read === "true";
+  const isDismissed = (alertId) => stateById[String(alertId)]?.is_dismissed === true || stateById[String(alertId)]?.is_dismissed === "true";
+  const activeAlerts = alerts.filter((alert) => !isDismissed(alert.id));
+  const visibleAlerts = activeAlerts.filter(
     (alert) =>
       filter === "Tout" ||
       (filter === "Critiques"
@@ -190,25 +200,58 @@ export default function AlertesPage({ onLogoutClick }) {
         ? alert.kind === "deadline"
         : alert.kind === filter.toLowerCase())
   );
-  const criticalCount = alerts.filter(
+  const criticalCount = activeAlerts.filter(
     (alert) => alert.priority === "Critique"
   ).length;
-  const unreadCount = alerts.filter(
-    (alert) => !readIds.includes(alert.id)
-  ).length;
-  const markRead = (id) =>
-    setReadIds((current) =>
-      current.includes(id) ? current : [...current, id]
-    );
-  const markAllRead = () =>
-    setReadIds((current) => [
-      ...new Set([...current, ...alerts.map((alert) => alert.id)]),
-    ]);
-  const resetRead = () => setReadIds([]);
+  const unreadCount = activeAlerts.filter((alert) => !isRead(alert.id)).length;
+
+  useEffect(() => {
+    let active = true;
+    setStatesLoading(true);
+    setStateError("");
+    listAlertStates(token)
+      .then((items) => { if (active) setAlertStates(items); })
+      .catch((loadError) => {
+        if (!active) return;
+        setStateError(loadError.message || "Impossible de charger l'état des alertes.");
+        if (/session expirée/i.test(loadError.message || "")) onLogoutClick?.();
+      })
+      .finally(() => { if (active) setStatesLoading(false); });
+    return () => { active = false; };
+  }, [token, onLogoutClick]);
+
+  const saveAlertState = async (id, changes) => {
+    setStateError("");
+    try {
+      await setAlertState(token, id, changes);
+      setAlertStates((current) => {
+        const existing = current.find((state) => String(state.alert_id) === String(id));
+        if (existing) return current.map((state) => String(state.alert_id) === String(id) ? { ...state, ...changes } : state);
+        return [...current, { alert_id: String(id), is_read: false, is_dismissed: false, ...changes }];
+      });
+    } catch (saveError) {
+      setStateError(saveError.message || "Impossible d'enregistrer l'état de l'alerte.");
+      if (/session expirée/i.test(saveError.message || "")) onLogoutClick?.();
+    }
+  };
+  const markRead = (id) => saveAlertState(id, { is_read: true });
+  const markAllRead = async () => {
+    for (const alert of activeAlerts.filter((item) => !isRead(item.id))) {
+      await saveAlertState(alert.id, { is_read: true });
+    }
+  };
+  const dismissAlert = (id) => saveAlertState(id, { is_dismissed: true });
+  const resetRead = async () => {
+    for (const state of alertStates.filter((item) => isRead(item.alert_id) || isDismissed(item.alert_id))) {
+      await saveAlertState(state.alert_id, { is_read: false, is_dismissed: false });
+    }
+  };
 
   return (
     <AppPageShell onLogoutClick={onLogoutClick}>
       <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 pb-10 lg:max-w-[1280px] lg:gap-7 lg:pb-14">
+        {dataError || stateError ? <p role="alert" className="rounded-xl bg-[var(--pending-bg)] px-4 py-3 text-sm text-[var(--pending-text)]">{stateError || dataError}</p> : null}
+        {loading || statesLoading ? <p role="status" className="text-sm text-[var(--text-muted)]">Chargement de tes alertes…</p> : null}
         {/* En-tête : mobile intact, typographie & boutons agrandis sur desktop */}
         <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end lg:gap-6">
           <div>
@@ -253,7 +296,7 @@ export default function AlertesPage({ onLogoutClick }) {
           aria-label="État des alertes automatiques"
         >
           {[
-            { label: "Alertes détectées", value: alerts.length, icon: BellRing },
+            { label: "Alertes détectées", value: activeAlerts.length, icon: BellRing },
             {
               label: "Priorité critique",
               value: criticalCount,
@@ -340,7 +383,7 @@ export default function AlertesPage({ onLogoutClick }) {
             <div className="mt-4 space-y-3 lg:mt-6 lg:space-y-4">
               <AnimatePresence initial={false}>
                 {visibleAlerts.map((alert) => {
-                  const read = readIds.includes(alert.id);
+                  const read = isRead(alert.id);
                   const critical = alert.priority === "Critique";
                   return (
                     <motion.article
@@ -410,6 +453,15 @@ export default function AlertesPage({ onLogoutClick }) {
                           className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg)] text-[var(--accent-primary)] disabled:opacity-50 lg:h-10 lg:w-10 ${FOCUS}`}
                         >
                           <Check className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => dismissAlert(alert.id)}
+                          aria-label="Masquer cette alerte"
+                          title="Masquer cette alerte"
+                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg)] text-[var(--text-muted)] lg:h-10 lg:w-10 ${FOCUS}`}
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
 

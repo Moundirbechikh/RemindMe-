@@ -12,7 +12,7 @@ const EASE_SMOOTH = [0.22, 1, 0.36, 1];
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2";
 
 export default function AppPageShell({ children, onLogoutClick }) {
-  const { theme: themeKey, toggleTheme } = useTheme();
+  const { theme: themeKey, toggleTheme, canSwitchTheme } = useTheme();
   const [showFullLogo, setShowFullLogo] = useState(false);
   const activeLogo = themeKey === "A" ? logoA : logoB;
   const activeIcon = themeKey === "A" ? iconA : iconB;
@@ -30,9 +30,11 @@ export default function AppPageShell({ children, onLogoutClick }) {
               </div>
             </Link>
             <div className="flex shrink-0 items-center gap-2">
-              <button type="button" onClick={toggleTheme} aria-label={`Changer le thème, thème ${themeKey === "A" ? "A" : "B"} actif`} aria-pressed={themeKey === "B"} className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] transition-colors duration-150 lg:h-11 lg:w-11 ${FOCUS}`}>
-                <span className="h-5 w-5 rounded-full bg-[var(--accent-primary)] ring-2 ring-[var(--container-soft)] transition-colors duration-200" />
-              </button>
+              {canSwitchTheme ? (
+                <button type="button" onClick={toggleTheme} aria-label={`Changer le thème, thème ${themeKey === "A" ? "A" : "B"} actif`} aria-pressed={themeKey === "B"} className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] transition-colors duration-150 lg:h-11 lg:w-11 ${FOCUS}`}>
+                  <span className="h-5 w-5 rounded-full bg-[var(--accent-primary)] ring-2 ring-[var(--container-soft)] transition-colors duration-200" />
+                </button>
+              ) : null}
               <SidebarNav onLogoutClick={onLogoutClick} mobileInHeader />
             </div>
           </header>

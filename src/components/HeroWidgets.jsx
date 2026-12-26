@@ -473,6 +473,9 @@ export function AlertPanel({ t }) {
 /* 3 cartes d'alertes en bento : carré + rectangle empilés à gauche, grand rectangle à droite */
 export function AlertNote({ t }) {
   const c = PAL[t].note;
+  const summary = t === "B"
+    ? { bg: "#DFB6B2", fg: "#190019", sub: "#522B5B", accent: "#522B5B", badge: "rgba(251, 228, 216, 0.72)" }
+    : { bg: "#B3CFE5", fg: "#101C32", sub: "#1A3D63", accent: "#1A3D63", badge: "rgba(255, 255, 255, 0.72)" };
 
   return (
     <div className="grid h-full w-full grid-cols-2 gap-3.5">
@@ -515,31 +518,31 @@ export function AlertNote({ t }) {
       </div>
 
       <article
-        style={{ background: c.bg, color: c.fg, border: "1px solid var(--border-color)" }}
+        style={{ background: summary.bg, color: summary.fg, border: `1px solid ${summary.accent}` }}
         className="flex h-full flex-col justify-between rounded-[28px] p-5 [box-shadow:var(--card-shadow)]"
       >
         <div className="flex items-center justify-between gap-2">
           <span
-            style={{ background: c.tr, color: c.ac }}
+            style={{ background: summary.badge, color: summary.accent }}
             className="inline-flex h-10 w-10 items-center justify-center rounded-2xl"
           >
             <Wallet className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span style={{ color: c.sub }} className="text-[12px] tabular-nums">14:20</span>
+          <span style={{ color: summary.sub }} className="text-[12px] tabular-nums">14:20</span>
         </div>
 
         <div className="my-auto">
-          <p style={{ color: c.sub }} className="text-[12px] uppercase tracking-wide">
+          <p style={{ color: summary.sub }} className="text-[12px] uppercase tracking-wide">
             Budget
           </p>
           <p className="mt-1 text-[26px] leading-tight tabular-nums">+1 500 Da</p>
-          <p style={{ color: c.sub }} className="mt-2 text-[14px] leading-[1.35]">
+          <p style={{ color: summary.sub }} className="mt-2 text-[14px] leading-[1.35]">
             Budget dans le vert ce mois-ci. Continue sur cette lancée.
           </p>
         </div>
 
         <div
-          style={{ background: c.tr, color: c.ac }}
+          style={{ background: summary.badge, color: summary.accent, border: `1px solid ${summary.accent}` }}
           className="inline-flex w-fit items-center rounded-full px-3 py-1 text-[12px]"
         >
           Objectif respecté

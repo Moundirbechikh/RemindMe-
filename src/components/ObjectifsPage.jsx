@@ -24,8 +24,8 @@ import {
   X,
 } from "lucide-react";
 import AppPageShell from "./AppPageShell";
-import usePersistentState from "../hooks/usePersistentState";
-import { createInitialGoals } from "../data/goalData";
+import ConfirmActionDialog from "./ConfirmActionDialog";
+import { useUserData } from "../context/UserDataContext";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2";
@@ -100,12 +100,12 @@ const goalCount = (goal, date) =>
 const shortDay = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 export default function ObjectifsPage({ onLogoutClick }) {
-  const [goals, setGoals] = usePersistentState(
-    "remindme-goals-v2",
-    createInitialGoals
-  );
+  const { goals, loading, error, addGoal, updateGoal, removeGoal } = useUserData();
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [filter, setFilter] = useState("Tous");
   const [calendarMonth, setCalendarMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
@@ -224,8 +224,9 @@ export default function ObjectifsPage({ onLogoutClick }) {
     });
     setFormOpen(true);
   };
-  const saveGoal = (event) => {
+  const saveGoal = async (event) => {
     event.preventDefault();
+    if (saving) return;
     const title = form.title.trim();
     if (!title) return;
     const next = {
@@ -240,42 +241,43 @@ export default function ObjectifsPage({ onLogoutClick }) {
       deadline: form.deadline,
       time: form.time.trim(),
     };
-    if (editingId)
-      setGoals((current) =>
-        current.map((goal) =>
-          goal.id === editingId ? { ...goal, ...next } : goal
-        )
-      );
-    else
-      setGoals((current) => [
-        { ...next, id: `${Date.now()}-${Math.random()}`, logs: {}, done: false },
-        ...current,
-      ]);
-    setFormOpen(false);
-    setEditingId(null);
+    setSaving(true);
+    try {
+      if (editingId) await updateGoal(editingId, next);
+      else await addGoal({ ...next, logs: {}, done: false, doneDate: "" });
+      setFormOpen(false);
+      setEditingId(null);
+    } catch {
+      // Le résultat est également annoncé par la notification globale.
+    } finally {
+      setSaving(false);
+    }
   };
-  const logCompletion = (goal, direction) =>
-    setGoals((current) =>
-      current.map((item) => {
-        if (item.id !== goal.id) return item;
-        if (item.frequency === "once")
-          return {
-            ...item,
-            done: direction > 0,
-            doneDate: direction > 0 ? selectedDate : "",
-          };
-        const logs = { ...(item.logs || {}) };
-        const count = Math.min(
-          item.target,
-          Math.max(0, (logs[selectedDate] || 0) + direction)
-        );
-        if (count) logs[selectedDate] = count;
-        else delete logs[selectedDate];
-        return { ...item, logs };
-      })
-    );
-  const deleteGoal = (id) =>
-    setGoals((current) => current.filter((goal) => goal.id !== id));
+  const logCompletion = async (goal, direction) => {
+    let changes;
+    if (goal.frequency === "once") {
+      changes = { done: direction > 0, doneDate: direction > 0 ? selectedDate : "" };
+    } else {
+      const logs = { ...(goal.logs || {}) };
+      const count = Math.min(goal.target, Math.max(0, (logs[selectedDate] || 0) + direction));
+      if (count) logs[selectedDate] = count;
+      else delete logs[selectedDate];
+      changes = { logs };
+    }
+    try { await updateGoal(goal.id, changes); } catch { /* Erreur affichée par le contexte. */ }
+  };
+  const deleteGoal = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await removeGoal(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch {
+      // Le résultat est également annoncé par la notification globale.
+    } finally {
+      setDeleting(false);
+    }
+  };
   const monthLabel = calendarMonth.toLocaleDateString("fr-FR", {
     month: "long",
     year: "numeric",
@@ -284,6 +286,8 @@ export default function ObjectifsPage({ onLogoutClick }) {
   return (
     <AppPageShell onLogoutClick={onLogoutClick}>
       <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 pb-10 lg:max-w-[1280px] lg:gap-7 lg:pb-14">
+        {error ? <p role="alert" className="rounded-xl bg-[var(--pending-bg)] px-4 py-3 text-sm text-[var(--pending-text)]">{error}</p> : null}
+        {loading ? <p role="status" className="text-sm text-[var(--text-muted)]">Chargement de tes objectifs et transactions…</p> : null}
         {/* En-tête : design mobile inchangé, typographie & alignement desktop revalorisés */}
         <section
           className="flex flex-col gap-1 lg:flex-row lg:items-end lg:justify-between lg:gap-6"
@@ -715,7 +719,7 @@ export default function ObjectifsPage({ onLogoutClick }) {
                           </button>
                           <button
                             type="button"
-                            onClick={() => deleteGoal(goal.id)}
+                            onClick={() => setDeleteTarget(goal)}
                             aria-label={`Supprimer ${goal.title}`}
                             className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--pending-bg)] lg:h-9 lg:w-9 ${FOCUS}`}
                           >
@@ -1118,15 +1122,27 @@ export default function ObjectifsPage({ onLogoutClick }) {
                     </button>
                     <button
                       type="submit"
+                      disabled={saving || loading}
                       className={`inline-flex h-11 items-center gap-2 rounded-full bg-[var(--accent-primary)] px-5 text-[12px] text-[var(--hero-text)] lg:text-[13px] ${FOCUS}`}
                     >
-                      <Check className="h-4 w-4" />
-                      {editingId ? "Enregistrer" : "Créer l'objectif"}
+                      {saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" /> : <Check className="h-4 w-4" />}
+                      {saving ? "Enregistrement…" : editingId ? "Enregistrer" : "Créer l'objectif"}
                     </button>
                   </div>
                 </form>
               </motion.section>
             </motion.div>
+          ) : null}
+        </AnimatePresence>
+        <AnimatePresence>
+          {deleteTarget ? (
+            <ConfirmActionDialog
+              title="Supprimer cet objectif ?"
+              description={`« ${deleteTarget.title} » sera supprimé définitivement de ton compte.`}
+              busy={deleting}
+              onCancel={() => setDeleteTarget(null)}
+              onConfirm={deleteGoal}
+            />
           ) : null}
         </AnimatePresence>
       </div>

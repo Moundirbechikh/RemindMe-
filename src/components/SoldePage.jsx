@@ -26,8 +26,8 @@ import {
   X,
 } from "lucide-react";
 import AppPageShell from "./AppPageShell";
-import usePersistentState from "../hooks/usePersistentState";
-import { createInitialTransactions } from "../data/financeData";
+import ConfirmActionDialog from "./ConfirmActionDialog";
+import { useUserData } from "../context/UserDataContext";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2";
@@ -96,15 +96,15 @@ const totalFor = (transactions, type) =>
   );
 
 export default function SoldePage({ onLogoutClick }) {
-  const [transactions, setTransactions] = usePersistentState(
-    "remindme-transactions-v2",
-    createInitialTransactions
-  );
+  const { transactions, loading, error, addTransaction, updateTransaction, removeTransaction } = useUserData();
   const [period, setPeriod] = useState("month");
   const [filter, setFilter] = useState("Tout");
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState({
     label: "",
     amount: "",
@@ -128,8 +128,7 @@ export default function SoldePage({ onLogoutClick }) {
   const previousIncome = totalFor(previousTransactions, "income");
   const previousExpense = totalFor(previousTransactions, "expense");
   const net = currentIncome - currentExpense;
-  const balance =
-    11420 + transactions.reduce((sum, item) => sum + item.amount, 0);
+  const balance = transactions.reduce((sum, item) => sum + item.amount, 0);
   const percentChange = (current, previous) =>
     previous
       ? Math.round(((current - previous) / previous) * 100)
@@ -222,8 +221,9 @@ export default function SoldePage({ onLogoutClick }) {
     });
     setFormOpen(true);
   };
-  const saveTransaction = (event) => {
+  const saveTransaction = async (event) => {
     event.preventDefault();
+    if (saving) return;
     const amount = Number(form.amount);
     const label = form.label.trim();
     if (!label || !Number.isFinite(amount) || amount <= 0) return;
@@ -233,22 +233,30 @@ export default function SoldePage({ onLogoutClick }) {
       date: form.date,
       amount: form.type === "income" ? amount : -amount,
     };
-    if (editingId)
-      setTransactions((current) =>
-        current.map((item) =>
-          item.id === editingId ? { ...item, ...transaction } : item
-        )
-      );
-    else
-      setTransactions((current) => [
-        { ...transaction, id: `${Date.now()}-${Math.random()}` },
-        ...current,
-      ]);
-    setFormOpen(false);
-    setEditingId(null);
+    setSaving(true);
+    try {
+      if (editingId) await updateTransaction(editingId, transaction);
+      else await addTransaction(transaction);
+      setFormOpen(false);
+      setEditingId(null);
+    } catch {
+      // Le résultat est également annoncé par la notification globale.
+    } finally {
+      setSaving(false);
+    }
   };
-  const deleteTransaction = (id) =>
-    setTransactions((current) => current.filter((item) => item.id !== id));
+  const deleteTransaction = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await removeTransaction(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch {
+      // Le résultat est également annoncé par la notification globale.
+    } finally {
+      setDeleting(false);
+    }
+  };
   const changeForm = (field, value) =>
     setForm((current) => ({ ...current, [field]: value }));
   const labelPeriod =
@@ -267,6 +275,8 @@ export default function SoldePage({ onLogoutClick }) {
   return (
     <AppPageShell onLogoutClick={onLogoutClick}>
       <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 pb-10 lg:max-w-[1280px] lg:gap-7 lg:pb-14">
+        {error ? <p role="alert" className="rounded-xl bg-[var(--pending-bg)] px-4 py-3 text-sm text-[var(--pending-text)]">{error}</p> : null}
+        {loading ? <p role="status" className="text-sm text-[var(--text-muted)]">Chargement de tes données financières…</p> : null}
         {/* En-tête : mobile conservé, hiérarchie desktop agrandie */}
         <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end lg:gap-6">
           <div>
@@ -793,7 +803,7 @@ export default function SoldePage({ onLogoutClick }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteTransaction(item.id)}
+                    onClick={() => setDeleteTarget(item)}
                     aria-label={`Supprimer ${item.label}`}
                     className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--pending-bg)] lg:h-9 lg:w-9 ${FOCUS}`}
                   >
@@ -927,15 +937,27 @@ export default function SoldePage({ onLogoutClick }) {
                     </button>
                     <button
                       type="submit"
+                      disabled={saving || loading}
                       className={`inline-flex h-11 items-center gap-2 rounded-full bg-[var(--accent-primary)] px-5 text-[11px] text-[var(--hero-text)] lg:text-[13px] ${FOCUS}`}
                     >
-                      <Check className="h-4 w-4" />
-                      {editingId ? "Enregistrer" : "Ajouter"}
+                      {saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" /> : <Check className="h-4 w-4" />}
+                      {saving ? "Enregistrement…" : editingId ? "Enregistrer" : "Ajouter"}
                     </button>
                   </div>
                 </form>
               </motion.section>
             </motion.div>
+          ) : null}
+        </AnimatePresence>
+        <AnimatePresence>
+          {deleteTarget ? (
+            <ConfirmActionDialog
+              title="Supprimer cette opération ?"
+              description={`« ${deleteTarget.label} » sera supprimée définitivement de ton historique.`}
+              busy={deleting}
+              onCancel={() => setDeleteTarget(null)}
+              onConfirm={deleteTransaction}
+            />
           ) : null}
         </AnimatePresence>
       </div>

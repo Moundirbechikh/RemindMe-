@@ -131,7 +131,7 @@ function StickyCard({ s, pair, order = 0, front, back, noShadowOnBack = false })
   );
 }
 
-export default function HeroDesktop({ themeKey, onToggleTheme, onLoginClick, logo, icon }) {
+export default function HeroDesktop({ themeKey, onToggleTheme, canSwitchTheme = true, onLoginClick, logo, icon }) {
   const t = themeKey === "B" ? "B" : "A";
   const P = PAL[t];
 
@@ -221,7 +221,7 @@ export default function HeroDesktop({ themeKey, onToggleTheme, onLoginClick, log
         <div className="relative mx-auto h-full w-full max-w-[1360px]">
           <header className="absolute inset-x-0 top-0 z-30 flex h-[84px] items-center justify-end px-[3%]">
             <div className="flex items-center gap-3">
-              <ThemeSwitch t={t} P={P} onToggle={onToggleTheme} />
+              {canSwitchTheme ? <ThemeSwitch t={t} P={P} onToggle={onToggleTheme} /> : null}
               <button
                 type="button"
                 onClick={onLoginClick}

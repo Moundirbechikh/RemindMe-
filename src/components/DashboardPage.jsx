@@ -25,10 +25,9 @@ import logoB from "../assets/remindme-logo-B.svg";
 import iconA from "../assets/remindme-icon-A.svg";
 import iconB from "../assets/remindme-icon-B.svg";
 import { useTheme } from "../context/ThemeContext";
+import { useUserData } from "../context/UserDataContext";
 import SidebarNav from "./SidebarNav";
-import usePersistentState from "../hooks/usePersistentState";
-import { createInitialGoals } from "../data/goalData";
-import { createInitialTransactions } from "../data/financeData";
+import { getDashboardLayout, getFactOfDay, saveDashboardLayout } from "../services/appsScriptApi";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1];
 
@@ -53,10 +52,8 @@ const GRID_GAP = 12;
    on calcule toujours avec elle pour que rien ne bouge quand on active le crayon. */
 const ROW_PAD = 20;
 
-/* Solde de départ, identique à celui de la page Solde */
-const BASE_BALANCE = 11420;
-
-const DAILY_FACT = "Les pieuvres possèdent trois cœurs et du sang bleu.";
+const FACT_REFRESH_INTERVAL_MS = 2 * 60 * 1000;
+const FACT_FALLBACK = "L'information du jour sera bientôt disponible.";
 
 const DAYS_LONG = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
@@ -69,6 +66,56 @@ const CHART_COLORS = [
   "var(--hero-ring-fill)",
   "var(--text-muted)",
 ];
+
+function DashboardLoadingScreen({ logo, icon }) {
+  const [showLogo, setShowLogo] = useState(true);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setShowLogo((current) => !current);
+    }, 1200);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <motion.section
+        role="status"
+        aria-label="Préparation de ton espace RemindMe"
+        className="fixed inset-0 z-100 flex min-h-dvh items-center justify-center bg-white text-slate-500"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.35, ease: EASE_SMOOTH }}
+      >
+        <div className="flex flex-col items-center gap-7">
+          <div className="flex h-32 w-[min(72vw,360px)] items-center justify-center">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.img
+                key={showLogo ? "logo" : "icon"}
+                src={showLogo ? logo : icon}
+                alt="RemindMe!"
+                className={showLogo ? "h-24 w-full object-contain" : "h-24 w-24 object-contain"}
+                initial={{ opacity: 0, scale: 0.8, y: 10, filter: "blur(6px)" }}
+                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, scale: 0.9, y: -10, filter: "blur(6px)" }}
+                transition={{ duration: 0.45, ease: [0.25, 1, 0.5, 1] }}
+              />
+            </AnimatePresence>
+          </div>
+          <div className="flex flex-col items-center gap-3">
+            <p className="text-sm font-medium tracking-wide text-slate-600">Préparation de ton espace...</p>
+            <motion.span
+              aria-hidden="true"
+              className="h-1 w-12 origin-left rounded-full bg-slate-300"
+              animate={{ scaleX: [0.35, 1, 0.35], opacity: [0.55, 1, 0.55] }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+            />
+          </div>
+        </div>
+      </motion.section>
+    </MotionConfig>
+  );
+}
 
 /* Bornes Min / Max très compactes dès 105x105px pour loger 2 à 3 widgets sur une même ligne.
    Chaque widget est relié à une page : Objectifs, Solde ou Alertes. */
@@ -892,24 +939,23 @@ function CornerGrip({ className = "" }) {
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 
-export default function DashboardPage({ userEmail, onLogoutClick }) {
-  const { theme: themeKey, toggleTheme } = useTheme();
+export default function DashboardPage({ userEmail, token, onLogoutClick }) {
+  const { theme: themeKey, toggleTheme, canSwitchTheme } = useTheme();
+  const { goals: storedGoals, transactions, loading: dataLoading, error: dataError, updateGoal, addGoal, addTransaction } = useUserData();
 
-  /* Données métiers : partagées avec les pages Objectifs, Solde et Alertes */
-  const [storedGoals, setGoals] = usePersistentState(
-    "remindme-goals-v2",
-    createInitialGoals
-  );
+  /* Données métiers partagées entre les pages et chargées depuis le compte connecté */
   const [newGoalTitle, setNewGoalTitle] = useState("");
-  const [transactions, setTransactions] = usePersistentState(
-    "remindme-transactions-v2",
-    createInitialTransactions
-  );
   const [amountInput, setAmountInput] = useState("");
+  const [addingQuickGoal, setAddingQuickGoal] = useState(false);
+  const [addingQuickTransaction, setAddingQuickTransaction] = useState(false);
+  const [dailyFact, setDailyFact] = useState("");
+  const [factError, setFactError] = useState("");
+  const [factLoading, setFactLoading] = useState(true);
 
   /* État des lignes, du bloc Bonjour modulable sur desktop, et de l'édition */
   const [rows, setRows] = useState(INITIAL_ROWS);
   const [headerDesktopWidgets, setHeaderDesktopWidgets] = useState([]); // widgets placés à droite du Bonjour sur desktop
+  const [layoutReady, setLayoutReady] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true
   );
@@ -927,6 +973,97 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const pushNotice = (text, tone = "info") => {
     setNotice({ id: Date.now(), text, tone });
   };
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let active = true;
+    let fetchingFact = false;
+
+    const refreshFact = async (forceNew = false) => {
+      if (fetchingFact) return;
+      fetchingFact = true;
+      try {
+        const fact = await getFactOfDay(token, { forceNew });
+        if (!active) return;
+        setDailyFact(fact);
+        setFactError("");
+      } catch (error) {
+        if (!active) return;
+        setFactError(error.message || "Impossible de charger l'information du jour.");
+        if (/session expirée/i.test(error.message || "")) onLogoutClick?.();
+      } finally {
+        if (active) setFactLoading(false);
+        fetchingFact = false;
+      }
+    };
+
+    refreshFact();
+    const interval = window.setInterval(() => refreshFact(true), FACT_REFRESH_INTERVAL_MS);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [token, onLogoutClick]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadLayout = async () => {
+      try {
+        const result = await getDashboardLayout(token);
+        if (cancelled) return;
+
+        const saved = result.layout;
+        const valid = saved
+          && Array.isArray(saved.rows)
+          && Array.isArray(saved.headerDesktopWidgets)
+          && saved.rows.every((row) => row && Array.isArray(row.cells)
+            && row.cells.every((cell) => cell && Array.isArray(cell.items)
+              && cell.items.every((item) => item && typeof item.id === "string"
+                && WIDGET_SPECS[item.type]
+                && Number.isFinite(item.width) && Number.isFinite(item.height))))
+          && saved.headerDesktopWidgets.every((item) => item && typeof item.id === "string"
+            && WIDGET_SPECS[item.type]
+            && Number.isFinite(item.width) && Number.isFinite(item.height));
+
+        if (valid) {
+          setRows(saved.rows);
+          setHeaderDesktopWidgets(saved.headerDesktopWidgets);
+        } else if (saved) {
+          setNotice({ id: Date.now(), text: "La disposition sauvegardée est invalide. La disposition par défaut est utilisée.", tone: "warn" });
+        }
+
+        setLayoutReady(true);
+      } catch (error) {
+        if (cancelled) return;
+        setNotice({ id: Date.now(), text: error.message || "Impossible de charger la disposition.", tone: "warn" });
+        if (/session expirée/i.test(error.message || "")) onLogoutClick?.();
+        setLayoutReady(true);
+      }
+    };
+
+    if (token) loadLayout();
+    return () => { cancelled = true; };
+  }, [token, onLogoutClick]);
+
+  useEffect(() => {
+    if (!token || !layoutReady) return undefined;
+
+    const timer = window.setTimeout(async () => {
+      try {
+        await saveDashboardLayout(token, {
+          version: 1,
+          rows,
+          headerDesktopWidgets,
+        });
+      } catch (error) {
+        setNotice({ id: Date.now(), text: error.message || "Impossible de sauvegarder la disposition.", tone: "warn" });
+        if (/session expirée/i.test(error.message || "")) onLogoutClick?.();
+      }
+    }, 800);
+
+    return () => window.clearTimeout(timer);
+  }, [token, layoutReady, rows, headerDesktopWidgets, onLogoutClick]);
 
   useEffect(() => {
     const onResize = () => setIsDesktop(window.innerWidth >= 1024);
@@ -1071,14 +1208,12 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const streakDots = last7.map((day) => ({ ...day, active: activeDays.has(day.key) }));
 
   /* ---------------- Solde ---------------- */
-  const balance =
-    BASE_BALANCE + transactions.reduce((acc, item) => acc + item.amount, 0);
+  const balance = transactions.reduce((acc, item) => acc + item.amount, 0);
   const monthlyDelta = transactions
     .filter((item) => item.date?.startsWith(monthPrefix))
     .reduce((acc, item) => acc + item.amount, 0);
 
   const balanceAt = (key) =>
-    BASE_BALANCE +
     transactions
       .filter((item) => (item.date || "") <= key)
       .reduce((sum, item) => sum + item.amount, 0);
@@ -1114,61 +1249,72 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
   const monthExpenseTotal = categoryData.reduce((sum, item) => sum + item.value, 0);
 
   /* Actions données */
-  const toggleGoal = (id) => {
-    setGoals((prev) =>
-      prev.map((goal) => {
-        if (goal.id !== id) return goal;
-        if (goal.frequency === "once") return { ...goal, done: !goal.done };
-        const logs = { ...(goal.logs || {}) };
-        const currentCount = logs[currentDateKey] || 0;
-        const periodCount = getPeriodCount({ ...goal, logs });
-        const nextCount = periodCount >= goal.target
-          ? Math.max(0, currentCount - 1)
-          : currentCount + 1;
-        if (nextCount) logs[currentDateKey] = nextCount;
-        else delete logs[currentDateKey];
-        if (nextCount === currentCount) return goal;
-        return { ...goal, logs };
-      })
-    );
+  const toggleGoal = async (id) => {
+    const goal = storedGoals.find((item) => item.id === String(id));
+    if (!goal) return;
+    let changes;
+    if (goal.frequency === "once") {
+      changes = { done: !goal.done, doneDate: !goal.done ? currentDateKey : "" };
+    } else {
+      const logs = { ...(goal.logs || {}) };
+      const currentCount = logs[currentDateKey] || 0;
+      const periodCount = getPeriodCount({ ...goal, logs });
+      const nextCount = periodCount >= goal.target ? Math.max(0, currentCount - 1) : currentCount + 1;
+      if (nextCount) logs[currentDateKey] = nextCount;
+      else delete logs[currentDateKey];
+      if (nextCount === currentCount) return;
+      changes = { logs };
+    }
+    try { await updateGoal(goal.id, changes); } catch { /* Erreur affichée via dataError. */ }
   };
 
-  const handleAddGoal = (e) => {
+  const handleAddGoal = async (e) => {
     e.preventDefault();
+    if (addingQuickGoal) return;
     const trimmed = newGoalTitle.trim();
     if (!trimmed) return;
-    setGoals((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
+    setAddingQuickGoal(true);
+    try {
+      await addGoal({
         title: trimmed,
         category: "Personnel",
         priority: "Normale",
         frequency: "once",
         target: 1,
         done: false,
+        doneDate: "",
         logs: {},
-      },
-    ]);
-    setNewGoalTitle("");
+        deadline: "",
+        time: "",
+      });
+      setNewGoalTitle("");
+    } catch {
+      // L'échec est annoncé par la notification globale.
+    } finally {
+      setAddingQuickGoal(false);
+    }
   };
 
-  const handleAddTransaction = (type) => {
+  const handleAddTransaction = async (type) => {
+    if (addingQuickTransaction) return;
     const numeric = Number(amountInput);
     if (!numeric || Number.isNaN(numeric) || numeric <= 0) return;
     const signed = type === "in" ? numeric : -numeric;
-    setTransactions((prev) => [
-      {
-        id: Date.now(),
+    setAddingQuickTransaction(true);
+    try {
+      await addTransaction({
         label: type === "in" ? "Entrée rapide" : "Dépense rapide",
         amount: signed,
         type,
         category: "Autre",
         date: currentDateKey,
-      },
-      ...prev,
-    ]);
-    setAmountInput("");
+      });
+      setAmountInput("");
+    } catch {
+      // L'échec est annoncé par la notification globale.
+    } finally {
+      setAddingQuickTransaction(false);
+    }
   };
 
   const getBoardWidth = () => {
@@ -1803,9 +1949,10 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
               />
               <button
                 type="submit"
+                disabled={dataLoading || addingQuickGoal || !newGoalTitle.trim()}
                 aria-label="Ajouter"
                 style={{ width: FORM_H, height: FORM_H }}
-                className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--hero-text)] text-[var(--text-primary)] ${FOCUS}`}
+                className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--hero-text)] text-[var(--text-primary)] disabled:cursor-wait disabled:opacity-50 ${FOCUS}`}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1996,18 +2143,20 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
               <button
                 type="button"
                 onClick={() => handleAddTransaction("in")}
+                disabled={dataLoading || addingQuickTransaction || !amountInput}
                 aria-label="Ajouter une entrée"
                 style={{ width: FORM_H, height: FORM_H }}
-                className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--hero-text)] ${FOCUS}`}
+                className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--hero-text)] disabled:cursor-wait disabled:opacity-50 ${FOCUS}`}
               >
                 <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => handleAddTransaction("out")}
+                disabled={dataLoading || addingQuickTransaction || !amountInput}
                 aria-label="Ajouter une dépense"
                 style={{ width: FORM_H, height: FORM_H }}
-                className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--container-high)] text-[var(--accent-primary)] ${FOCUS}`}
+                className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--container-high)] text-[var(--accent-primary)] disabled:cursor-wait disabled:opacity-50 ${FOCUS}`}
               >
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -2441,15 +2590,17 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={`Changer le thème, thème ${themeKey === "A" ? "A" : "B"} actif`}
-                aria-pressed={themeKey === "B"}
-                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] transition-colors duration-150 ${FOCUS}`}
-              >
-                <span className="h-5 w-5 rounded-full bg-[var(--accent-primary)] ring-2 ring-[var(--container-soft)] transition-colors duration-200" />
-              </button>
+              {canSwitchTheme ? (
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={`Changer le thème, thème ${themeKey === "A" ? "A" : "B"} actif`}
+                  aria-pressed={themeKey === "B"}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] transition-colors duration-150 ${FOCUS}`}
+                >
+                  <span className="h-5 w-5 rounded-full bg-[var(--accent-primary)] ring-2 ring-[var(--container-soft)] transition-colors duration-200" />
+                </button>
+              ) : null}
 
               <SidebarNav
                 onLogoutClick={onLogoutClick}
@@ -2457,6 +2608,17 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
               />
             </div>
           </header>
+
+          {dataLoading ? (
+            <p role="status" className="text-center text-[13px] text-[var(--text-muted)]">
+              Chargement de tes données…
+            </p>
+          ) : null}
+          {dataError ? (
+            <p role="alert" className="rounded-xl bg-[var(--pending-bg)] px-4 py-3 text-[13px] text-[var(--pending-text)]">
+              {dataError}
+            </p>
+          ) : null}
 
           {/* ---------- Message de retour ---------- */}
           <AnimatePresence>
@@ -2549,7 +2711,7 @@ export default function DashboardPage({ userEmail, onLogoutClick }) {
                 }
                 className="max-w-[30ch] text-center text-[19px] leading-[27px] text-[var(--text-muted)] [text-wrap:pretty] sm:max-w-[42ch] lg:max-w-[40ch]"
               >
-                {DAILY_FACT}
+                {dailyFact || (factError ? FACT_FALLBACK : "Chargement de l'information du jour…")}
               </p>
             </motion.div>
 

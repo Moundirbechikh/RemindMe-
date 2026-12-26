@@ -201,7 +201,7 @@ function MobileFeatureCard({ Icon, title, text }) {
 }
 
 function HeroBody({ onLoginClick, onDashboardClick }) {
-  const { theme: themeKey, toggleTheme } = useTheme();
+  const { theme: themeKey, toggleTheme, canSwitchTheme } = useTheme();
   const featuresRef = useRef(null);
   const theme = themeKey === "B" ? "B" : "A";
   const logo = theme === "A" ? logoA : logoB;
@@ -235,7 +235,7 @@ function HeroBody({ onLoginClick, onDashboardClick }) {
       className="righteous-regular min-h-dvh w-full max-w-[100vw] overflow-x-clip bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300"
     >
       <div className="hidden lg:block">
-        <HeroDesktop themeKey={themeKey} onToggleTheme={toggleTheme} onLoginClick={onLoginClick} logo={logo} icon={icon} />
+        <HeroDesktop themeKey={themeKey} onToggleTheme={toggleTheme} canSwitchTheme={canSwitchTheme} onLoginClick={onLoginClick} logo={logo} icon={icon} />
       </div>
 
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[440px] flex-col gap-2.5 px-4 pb-6 pt-0 md:max-w-[760px] md:px-6 md:py-5 lg:hidden">
@@ -249,7 +249,7 @@ function HeroBody({ onLoginClick, onDashboardClick }) {
             <img src={icon} alt="RemindMe!" className="h-11 w-11 object-contain" />
           </a>
           <div className="flex shrink-0 items-center gap-2">
-            <MobileThemeSwitch themeKey={themeKey} onToggle={toggleTheme} />
+            {canSwitchTheme ? <MobileThemeSwitch themeKey={themeKey} onToggle={toggleTheme} /> : null}
             <button
               type="button"
               onClick={onLoginClick}
