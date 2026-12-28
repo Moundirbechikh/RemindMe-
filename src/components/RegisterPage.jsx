@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import AuthShell, { ErrorText, Field, FOCUS, SUBMIT } from "./AuthShell";
 
 export default function RegisterPage({ onBackClick, onRegister, onGoogleRegister }) {
-  const [name, setName] = useState("");
+  const [prenom, setPrenom] = useState("");
+  const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [sexe, setSexe] = useState("");
@@ -27,10 +28,10 @@ export default function RegisterPage({ onBackClick, onRegister, onGoogleRegister
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !password) return setError("Renseigne ton nom, ton e-mail et ton mot de passe.");
+    if (!prenom.trim() || !nom.trim() || !email.trim() || !password) return setError("Renseigne ton prénom, ton nom, ton e-mail et ton mot de passe.");
     if (password.length < 6) return setError("Ton mot de passe doit contenir au moins 6 caractères.");
     if (!sexe) return setError("Choisis homme ou femme.");
-    run(() => onRegister({ name: name.trim(), email: email.trim(), password, sexe }));
+    run(() => onRegister({ prenom: prenom.trim(), nom: nom.trim(), email: email.trim(), password, sexe }));
   };
 
   return (
@@ -39,7 +40,10 @@ export default function RegisterPage({ onBackClick, onRegister, onGoogleRegister
       onCredential={(credential) => run(() => onGoogleRegister(credential, sexe))}
       onError={() => setError("L'inscription avec Google a échoué.")}>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-        <Field id="register-name" label="Nom complet" Icon={User} autoComplete="name" placeholder="Ton nom" value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="flex gap-2">
+          <Field className="flex-1" id="register-prenom" label="Prénom" Icon={User} autoComplete="given-name" placeholder="Prénom" value={prenom} onChange={(e) => setPrenom(e.target.value)} />
+          <Field className="flex-1" id="register-nom" label="Nom" Icon={User} autoComplete="family-name" placeholder="Nom" value={nom} onChange={(e) => setNom(e.target.value)} />
+        </div>
         <Field id="register-email" label="Adresse e-mail" Icon={Mail} type="email" autoComplete="email" placeholder="exemple@domaine.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         <div className="flex gap-2">
           <Field className="flex-1" id="register-password" label="Mot de passe" Icon={Lock} type={show ? "text" : "password"} autoComplete="new-password" placeholder="6 caractères min." value={password} onChange={(e) => setPassword(e.target.value)}>

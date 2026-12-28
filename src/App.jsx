@@ -85,7 +85,7 @@ function AppRoutes() {
 
   const protect = (Page) =>
     session?.token
-      ? <Page userEmail={userEmail} token={session.token} onLogoutClick={handleLogout} />
+      ? <Page userEmail={userEmail} firstName={session.user?.prenom} token={session.token} onLogoutClick={handleLogout} />
       : <Navigate to="/login" replace />;
 
   return (

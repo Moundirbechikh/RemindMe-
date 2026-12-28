@@ -939,7 +939,7 @@ function CornerGrip({ className = "" }) {
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 
-export default function DashboardPage({ userEmail, token, onLogoutClick }) {
+export default function DashboardPage({ userEmail, firstName, token, onLogoutClick }) {
   const { theme: themeKey, toggleTheme, canSwitchTheme } = useTheme();
   const { goals: storedGoals, transactions, loading: dataLoading, error: dataError, updateGoal, addGoal, addTransaction } = useUserData();
 
@@ -1086,7 +1086,7 @@ export default function DashboardPage({ userEmail, token, onLogoutClick }) {
 
   const activeLogo = themeKey === "A" ? logoA : logoB;
   const activeIcon = themeKey === "A" ? iconA : iconB;
-  const username = formatUsername(userEmail);
+   const username = firstName || formatUsername(userEmail);
 
   /* ---------------- Dates ---------------- */
   const currentDate = new Date();
