@@ -422,7 +422,7 @@ export default function HeroDesktop({ themeKey, onToggleTheme, canSwitchTheme = 
                   WebkitMaskImage: "linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%)",
                   maskImage: "linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%)",
                 }}
-                className="h-[54%] w-full overflow-hidden py-1"
+                className="h-[57%] w-full overflow-hidden py-1"
               >
                 <motion.div ref={trackRef} style={{ x: trackX }} className="flex h-full gap-4 px-1 will-change-transform">
                   {FEATURES.map((f) => (

@@ -39,7 +39,7 @@ export default function RegisterPage({ onBackClick, onRegister, onGoogleRegister
       title="Créer un compte" subtitle="Quelques détails suffisent pour commencer."
       onCredential={(credential) => run(() => onGoogleRegister(credential, sexe))}
       onError={() => setError("L'inscription avec Google a échoué.")}>
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-2.5">
         <div className="flex gap-2">
           <Field className="flex-1" id="register-prenom" label="Prénom" Icon={User} autoComplete="given-name" placeholder="Prénom" value={prenom} onChange={(e) => setPrenom(e.target.value)} />
           <Field className="flex-1" id="register-nom" label="Nom" Icon={User} autoComplete="family-name" placeholder="Nom" value={nom} onChange={(e) => setNom(e.target.value)} />
