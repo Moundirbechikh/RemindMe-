@@ -52,6 +52,30 @@ function DashboardLoadingScreen({ logo, icon }) {
   );
 }
 
+function DashboardWidgetsSkeleton({ isDesktop, showHeaderSlot }) {
+  return (
+    <div
+      role="status"
+      aria-label="Chargement des widgets"
+      className="flex w-full flex-col gap-3"
+    >
+      <div className="flex w-full flex-wrap items-center justify-center gap-3">
+        <div className="h-[145px] w-[145px] animate-pulse rounded-[24px] bg-[var(--container-high)]/75" />
+        <div className="h-[145px] w-[145px] animate-pulse rounded-[24px] bg-[var(--container-high)]/75" />
+      </div>
+      <div className="flex w-full justify-center">
+        <div className="h-[210px] w-full max-w-[320px] animate-pulse rounded-[28px] bg-[var(--container-high)]/75 lg:max-w-[680px]" />
+      </div>
+      <div className="flex w-full justify-center">
+        <div className="h-[180px] w-full max-w-[320px] animate-pulse rounded-[28px] bg-[var(--container-high)]/60 lg:max-w-[680px]" />
+      </div>
+      {isDesktop && showHeaderSlot ? (
+        <span className="sr-only">Chargement des widgets de l'en-tête</span>
+      ) : null}
+    </div>
+  );
+}
+
 const formatUsername = (userEmail) => {
   if (!userEmail) return "Moundir";
   const raw = userEmail.split("@")[0]?.replace(/[._-]+/g, " ").trim();
@@ -617,42 +641,57 @@ export default function DashboardPage({ userEmail, firstName, token, onLogoutCli
 
             {isDesktop && (headerDesktopWidgets.length > 0 || editMode) ? (
               <div style={{ width: "40%", gap: GRID_GAP }} className={`flex min-w-0 flex-wrap items-center justify-center rounded-[28px] transition-colors ${editMode && headerDesktopWidgets.length === 0 ? "border border-dashed border-[var(--border-color)] p-3 text-center text-[12px] text-[var(--text-muted)]" : ""} ${dragOverTarget?.zone === "headerRight" ? "ring-2 ring-[var(--accent-primary)]" : ""}`}>
-                {headerDesktopWidgets.length > 0 ? headerDesktopWidgets.map((item) => renderWidgetCard(item, "headerRight")) : "Déposer un widget ici"}
+                {!layoutReady ? (
+                  <div className="h-[160px] w-full max-w-[260px] animate-pulse rounded-[28px] bg-[var(--container-high)]/75" />
+                ) : headerDesktopWidgets.length > 0 ? (
+                  headerDesktopWidgets.map((item) => renderWidgetCard(item, "headerRight"))
+                ) : (
+                  "Déposer un widget ici"
+                )}
               </div>
             ) : null}
           </div>
 
           <motion.main ref={boardRef} layout style={{ gap: GRID_GAP }} className="flex flex-col">
-            <AnimatePresence mode="popLayout">
-              {rows.map((row) => {
-                const isRowDropTarget = editMode && dragOverTarget?.rowId === row.id;
-                const stackH = rowStackHeight(row);
-                return (
-                  <motion.div key={row.id} layout onDragOver={(e) => { if (!editMode) return; e.preventDefault(); setDragOverTarget({ rowId: row.id }); }} onDrop={(e) => handleDropOnRow(e, row.id)} style={{ gap: GRID_GAP }} className={`flex w-full flex-wrap items-center justify-center rounded-[28px] transition-colors ${editMode ? "border border-dashed border-[var(--border-color)]/70 bg-[var(--card-bg,#FFFFFF)]/30 p-2" : ""} ${isRowDropTarget ? "bg-[var(--container-high)]/30 ring-2 ring-[var(--accent-primary)]" : ""}`}>
-                    {row.cells.map((cell) => {
-                      const inStack = cell.items.length > 1;
-                      const cw = cellWidth(cell);
-                      return (
-                        <div key={cell.id} style={{ gap: GRID_GAP }} className="flex max-w-full shrink-0 flex-col items-center justify-center">
-                          {cell.items.map((item) => {
-                            const spec = specOf(item.type);
-                            const stretched = !inStack && stackH > 0;
-                            return renderWidgetCard(item, "row", row.id, { width: inStack ? cw : item.width, height: stretched ? Math.max(spec.minH, stackH) : item.height, stretched, inStack });
-                          })}
-                        </div>
-                      );
-                    })}
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
+            {!layoutReady ? (
+              <DashboardWidgetsSkeleton
+                isDesktop={isDesktop}
+                showHeaderSlot={headerDesktopWidgets.length > 0 || editMode}
+              />
+            ) : (
+              <>
+                <AnimatePresence mode="popLayout">
+                  {rows.map((row) => {
+                    const isRowDropTarget = editMode && dragOverTarget?.rowId === row.id;
+                    const stackH = rowStackHeight(row);
+                    return (
+                      <motion.div key={row.id} layout onDragOver={(e) => { if (!editMode) return; e.preventDefault(); setDragOverTarget({ rowId: row.id }); }} onDrop={(e) => handleDropOnRow(e, row.id)} style={{ gap: GRID_GAP }} className={`flex w-full flex-wrap items-center justify-center rounded-[28px] transition-colors ${editMode ? "border border-dashed border-[var(--border-color)]/70 bg-[var(--card-bg,#FFFFFF)]/30 p-2" : ""} ${isRowDropTarget ? "bg-[var(--container-high)]/30 ring-2 ring-[var(--accent-primary)]" : ""}`}>
+                        {row.cells.map((cell) => {
+                          const inStack = cell.items.length > 1;
+                          const cw = cellWidth(cell);
+                          return (
+                            <div key={cell.id} style={{ gap: GRID_GAP }} className="flex max-w-full shrink-0 flex-col items-center justify-center">
+                              {cell.items.map((item) => {
+                                const spec = specOf(item.type);
+                                const stretched = !inStack && stackH > 0;
+                                return renderWidgetCard(item, "row", row.id, { width: inStack ? cw : item.width, height: stretched ? Math.max(spec.minH, stackH) : item.height, stretched, inStack });
+                              })}
+                            </div>
+                          );
+                        })}
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
 
-            {rows.length === 0 && headerDesktopWidgets.length === 0 ? (
-              <div className="flex min-h-[190px] flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-[var(--border-color)] p-8 text-center">
-                <p className="text-[16px]">Aucun widget sur le tableau</p>
-                <button type="button" onClick={() => { setEditMode(true); setCatalogScreenOpen(true); }} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-4 text-[13px] text-[var(--hero-text)] ${FOCUS}`}><Layers className="h-4 w-4" aria-hidden="true" /><span>Voir les widgets disponibles</span></button>
-              </div>
-            ) : null}
+                {rows.length === 0 && headerDesktopWidgets.length === 0 ? (
+                  <div className="flex min-h-[190px] flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-[var(--border-color)] p-8 text-center">
+                    <p className="text-[16px]">Aucun widget sur le tableau</p>
+                    <button type="button" onClick={() => { setEditMode(true); setCatalogScreenOpen(true); }} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-4 text-[13px] text-[var(--hero-text)] ${FOCUS}`}><Layers className="h-4 w-4" aria-hidden="true" /><span>Voir les widgets disponibles</span></button>
+                  </div>
+                ) : null}
+              </>
+            )}
           </motion.main>
         </div>
 

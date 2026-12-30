@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Loader2,
   Pencil,
   Plus,
   Repeat2,
@@ -104,6 +105,7 @@ export default function ObjectifsPage({ onLogoutClick }) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [pendingGoalAction, setPendingGoalAction] = useState(null); // { id, mode: "toggle" | "inc" | "dec" }
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [filter, setFilter] = useState("Tous");
@@ -253,18 +255,35 @@ export default function ObjectifsPage({ onLogoutClick }) {
       setSaving(false);
     }
   };
-  const logCompletion = async (goal, direction) => {
+  const logCompletion = async (goal, direction, mode = direction > 0 ? "inc" : "dec") => {
+    if (pendingGoalAction?.id === goal.id || deleting) return;
+    const currentTotal = goalCount(goal, selected);
+    if (direction < 0 && currentTotal <= 0) return;
+    if (goal.frequency !== "once" && direction > 0 && currentTotal >= goal.target) return;
+
     let changes;
     if (goal.frequency === "once") {
-      changes = { done: direction > 0, doneDate: direction > 0 ? selectedDate : "" };
+      const nextDone = direction > 0;
+      changes = { done: nextDone, doneDate: nextDone ? selectedDate : "" };
     } else {
       const logs = { ...(goal.logs || {}) };
-      const count = Math.min(goal.target, Math.max(0, (logs[selectedDate] || 0) + direction));
+      const count = Math.min(
+        goal.target,
+        Math.max(0, (logs[selectedDate] || 0) + direction)
+      );
       if (count) logs[selectedDate] = count;
       else delete logs[selectedDate];
       changes = { logs };
     }
-    try { await updateGoal(goal.id, changes); } catch { /* Erreur affichée par le contexte. */ }
+
+    setPendingGoalAction({ id: goal.id, mode });
+    try {
+      await updateGoal(goal.id, changes);
+    } catch {
+      // Erreur affichée par le contexte.
+    } finally {
+      setPendingGoalAction((current) => (current?.id === goal.id ? null : current));
+    }
   };
   const deleteGoal = async () => {
     if (!deleteTarget || deleting) return;
@@ -447,7 +466,7 @@ export default function ObjectifsPage({ onLogoutClick }) {
                   {monthLabel}
                 </p>
                 <span className="text-[10px] text-[var(--text-muted)] lg:text-[12px]">
-                  ● activité enregistrée
+                  ? activité enregistrée
                 </span>
               </div>
 
@@ -585,6 +604,8 @@ export default function ObjectifsPage({ onLogoutClick }) {
                     const count = goalCount(goal, selected);
                     const ratio = Math.min(1, count / goal.target);
                     const complete = count >= goal.target;
+                    const isBusy = pendingGoalAction?.id === goal.id;
+                    const pendingMode = isBusy ? pendingGoalAction.mode : null;
                     return (
                       <motion.article
                         key={goal.id}
@@ -593,46 +614,57 @@ export default function ObjectifsPage({ onLogoutClick }) {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.2 }}
+                        aria-busy={isBusy}
                         className="py-4 first:pt-2 last:pb-1 lg:py-5"
                       >
                         <div className="flex items-start gap-3 lg:gap-4">
                           <button
                             type="button"
+                            disabled={isBusy || deleting}
                             onClick={() =>
-                              logCompletion(goal, complete ? -1 : 1)
+                              logCompletion(goal, complete ? -1 : 1, "toggle")
                             }
                             aria-label={
-                              complete
+                              isBusy && pendingMode === "toggle"
+                                ? `Mise à jour en cours : ${goal.title}`
+                                : complete
                                 ? `Annuler une réalisation : ${goal.title}`
                                 : `Enregistrer une réalisation : ${goal.title}`
                             }
-                            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors lg:h-10 lg:w-10 ${
+                            className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-wait disabled:opacity-75 lg:h-10 lg:w-10 ${
                               complete
                                 ? "bg-[var(--accent-primary)] text-[var(--hero-text)]"
                                 : "border border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--accent-primary)]"
                             } ${FOCUS}`}
                           >
-                            <AnimatePresence mode="wait" initial={false}>
-                              {complete ? (
-                                <motion.span
-                                  key="done"
-                                  initial={{ scale: 0.5 }}
-                                  animate={{ scale: 1 }}
-                                  exit={{ scale: 0.5 }}
-                                >
-                                  <Check className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
-                                </motion.span>
-                              ) : (
-                                <motion.span
-                                  key="todo"
-                                  initial={{ scale: 0.5 }}
-                                  animate={{ scale: 1 }}
-                                  exit={{ scale: 0.5 }}
-                                >
-                                  <Plus className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
-                                </motion.span>
-                              )}
-                            </AnimatePresence>
+                            {isBusy && pendingMode === "toggle" ? (
+                              <Loader2
+                                className="h-4 w-4 animate-spin lg:h-4.5 lg:w-4.5"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <AnimatePresence mode="wait" initial={false}>
+                                {complete ? (
+                                  <motion.span
+                                    key="done"
+                                    initial={{ scale: 0.5 }}
+                                    animate={{ scale: 1 }}
+                                    exit={{ scale: 0.5 }}
+                                  >
+                                    <Check className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
+                                  </motion.span>
+                                ) : (
+                                  <motion.span
+                                    key="todo"
+                                    initial={{ scale: 0.5 }}
+                                    animate={{ scale: 1 }}
+                                    exit={{ scale: 0.5 }}
+                                  >
+                                    <Plus className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
+                                  </motion.span>
+                                )}
+                              </AnimatePresence>
+                            )}
                           </button>
 
                           <div className="min-w-0 flex-1">
@@ -682,23 +714,34 @@ export default function ObjectifsPage({ onLogoutClick }) {
                                 <div className="mt-2 flex items-center gap-1.5 lg:mt-2.5">
                                   <button
                                     type="button"
-                                    onClick={() => logCompletion(goal, -1)}
-                                    disabled={count === 0}
+                                    onClick={() => logCompletion(goal, -1, "dec")}
+                                    disabled={isBusy || deleting || count === 0}
                                     aria-label={`Retirer une réalisation pour ${goal.title}`}
-                                    className={`h-7 w-7 rounded-full border border-[var(--border-color)] text-[13px] disabled:opacity-40 lg:h-8 lg:w-8 lg:text-[14px] ${FOCUS}`}
+                                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-color)] text-[13px] disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:w-8 lg:text-[14px] ${FOCUS}`}
                                   >
-                                    −
+                                    {isBusy && pendingMode === "dec" ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                      "-"
+                                    )}
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => logCompletion(goal, 1)}
+                                    onClick={() => logCompletion(goal, 1, "inc")}
+                                    disabled={isBusy || deleting || complete}
                                     aria-label={`Ajouter une réalisation pour ${goal.title}`}
-                                    className={`h-7 w-7 rounded-full bg-[var(--container-high)] text-[var(--accent-primary)] lg:h-8 lg:w-8 ${FOCUS}`}
+                                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--container-high)] text-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:w-8 ${FOCUS}`}
                                   >
-                                    +
+                                    {isBusy && pendingMode === "inc" ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                      "+"
+                                    )}
                                   </button>
                                   <span className="ml-1 text-[9px] text-[var(--text-muted)] lg:text-[12px]">
-                                    {goal.frequency === "daily"
+                                    {isBusy
+                                      ? "Mise à jour en cours…"
+                                      : goal.frequency === "daily"
                                       ? "réalisations pour ce jour"
                                       : goal.frequency === "weekly"
                                       ? "cette semaine"
@@ -711,17 +754,19 @@ export default function ObjectifsPage({ onLogoutClick }) {
 
                           <button
                             type="button"
+                            disabled={isBusy || deleting}
                             onClick={() => openEditGoal(goal)}
                             aria-label={`Modifier ${goal.title}`}
-                            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--container-high)] lg:h-9 lg:w-9 ${FOCUS}`}
+                            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--container-high)] disabled:cursor-not-allowed disabled:opacity-40 lg:h-9 lg:w-9 ${FOCUS}`}
                           >
                             <Pencil className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                           </button>
                           <button
                             type="button"
+                            disabled={isBusy || deleting}
                             onClick={() => setDeleteTarget(goal)}
                             aria-label={`Supprimer ${goal.title}`}
-                            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--pending-bg)] lg:h-9 lg:w-9 ${FOCUS}`}
+                            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--pending-bg)] disabled:cursor-not-allowed disabled:opacity-40 lg:h-9 lg:w-9 ${FOCUS}`}
                           >
                             <Trash2 className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                           </button>
@@ -979,6 +1024,7 @@ export default function ObjectifsPage({ onLogoutClick }) {
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-[60] flex items-end justify-center bg-black/35 p-0 backdrop-blur-sm sm:items-center sm:p-4"
               onMouseDown={(event) => {
+                if (saving) return;
                 if (event.target === event.currentTarget) setFormOpen(false);
               }}
             >
@@ -1002,9 +1048,10 @@ export default function ObjectifsPage({ onLogoutClick }) {
                   </div>
                   <button
                     type="button"
+                    disabled={saving}
                     onClick={() => setFormOpen(false)}
                     aria-label="Fermer"
-                    className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-color)] ${FOCUS}`}
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-color)] disabled:opacity-50 ${FOCUS}`}
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1115,15 +1162,16 @@ export default function ObjectifsPage({ onLogoutClick }) {
                   <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
                     <button
                       type="button"
+                      disabled={saving}
                       onClick={() => setFormOpen(false)}
-                      className={`h-11 rounded-full border border-[var(--border-color)] px-5 text-[12px] lg:text-[13px] ${FOCUS}`}
+                      className={`h-11 rounded-full border border-[var(--border-color)] px-5 text-[12px] disabled:opacity-50 lg:text-[13px] ${FOCUS}`}
                     >
                       Annuler
                     </button>
                     <button
                       type="submit"
                       disabled={saving || loading}
-                      className={`inline-flex h-11 items-center gap-2 rounded-full bg-[var(--accent-primary)] px-5 text-[12px] text-[var(--hero-text)] lg:text-[13px] ${FOCUS}`}
+                      className={`inline-flex h-11 items-center gap-2 rounded-full bg-[var(--accent-primary)] px-5 text-[12px] text-[var(--hero-text)] disabled:cursor-wait disabled:opacity-75 lg:text-[13px] ${FOCUS}`}
                     >
                       {saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" /> : <Check className="h-4 w-4" />}
                       {saving ? "Enregistrement…" : editingId ? "Enregistrer" : "Créer l'objectif"}
@@ -1140,7 +1188,9 @@ export default function ObjectifsPage({ onLogoutClick }) {
               title="Supprimer cet objectif ?"
               description={`« ${deleteTarget.title} » sera supprimé définitivement de ton compte.`}
               busy={deleting}
-              onCancel={() => setDeleteTarget(null)}
+              onCancel={() => {
+                if (!deleting) setDeleteTarget(null);
+              }}
               onConfirm={deleteGoal}
             />
           ) : null}

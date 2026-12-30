@@ -253,14 +253,14 @@ export default function HeroDesktop({ themeKey, onToggleTheme, canSwitchTheme = 
             </p>
 
             <div className="absolute left-[3%] top-[4.5%]">
-              <img src={logo} alt="RemindMe!" className="h-14 w-auto object-contain" />
+              <img src={logo} alt="RemindMe!" className="h-16 w-auto object-contain" />
             </div>
 
             <p
               style={{
                 left: `${POS.goals.x}%`,
                 width: `${POS.goals.w}%`,
-                top: "25%",
+                top: "15%",
                 color: P.muted,
               }}
               className="absolute line-clamp-2 pl-3 text-[17px] leading-[22px]"
@@ -314,7 +314,7 @@ export default function HeroDesktop({ themeKey, onToggleTheme, canSwitchTheme = 
                 <>
                   Pilote tes objectifs, ton budget et ta
                   <br />
-                  curiosité.
+                  <span className="">curiosité.</span>
                 </>
               )}
             </motion.h1>
