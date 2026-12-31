@@ -6,6 +6,7 @@ import logoB from "../assets/remindme-logo-B.svg";
 import iconA from "../assets/remindme-icon-A.svg";
 import iconB from "../assets/remindme-icon-B.svg";
 import Footer from "./Footer";
+import TutoSection from "./TutoSection";
 import HeroDesktop from "./HeroDesktop";
 import {
   BalanceWidget,
@@ -331,7 +332,7 @@ function HeroBody({ onLoginClick, onDashboardClick }) {
           </section>
         </main>
       </div>
-
+<TutoSection themeKey={themeKey} />
       <Footer themeKey={themeKey} onLoginClick={onLoginClick} onDiscoverClick={scrollToDiscover} onDashboardClick={onDashboardClick} />
     </section>
   );
