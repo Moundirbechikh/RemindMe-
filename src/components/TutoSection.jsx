@@ -3,9 +3,9 @@ import { AnimatePresence, motion, MotionConfig, useMotionValueEvent, useScroll, 
 import { CalendarDays, LayoutDashboard, Move, PieChart, Plus, Repeat2, Scaling, Target, Wallet, ArrowLeftRight, Flag } from "lucide-react";
 import dashboardPC from "../assets/dashbordPC.png";
 import dashboardPhone from "../assets/DashbordPHONE.jpg";
-import objectifsPC from "../assets/objectifsPC.png";
+import objectifsPC from "../assets/ObjectifsPC.png";
 import objectifsPhone from "../assets/ObjectifsPHONE.jpg";
-import soldePC from "../assets/soldePC.png";
+import soldePC from "../assets/SoldePC.png";
 import soldePhone from "../assets/SoldePHONE.jpg";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1];
@@ -68,9 +68,9 @@ const fade = {
   transition: { duration: 0.28, ease: EASE_SMOOTH },
 };
 
-function Description({ title, text, steps }) {
+function Description({ title, text, steps, className = "" }) {
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className={`flex flex-col gap-3.5 ${className}`}>
       <h3 className="text-[28px] leading-[34px] tracking-tight lg:text-[34px] lg:leading-[40px]">{title}</h3>
       <p className="text-[14px] leading-[22px] text-[var(--text-muted)] lg:text-[15px]">{text}</p>
       <ol className="flex flex-col gap-2.5">
@@ -154,11 +154,11 @@ export default function TutoSection({ themeKey = "A" }) {
                       {...fade}
                       className="flex flex-1 flex-col items-center justify-center gap-3 pb-16 text-center"
                     >
-                      <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] px-4 py-1 text-[12px] text-[var(--accent-primary)]">
-                        <tuto.Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] px-4 py-1 text-[15px] text-[var(--accent-primary)]">
+                        <tuto.Icon className="h-7.5 w-7.5" aria-hidden="true" />
                         <span>{tuto.label}</span>
                       </span>
-                      <h2 className="text-[76px] leading-[1.04] tracking-tight">
+                      <h2 className="text-[90px] leading-[1.04] tracking-tight">
                         {tuto.intro}
                       </h2>
                       <p className="max-w-[44ch] text-[20px] text-[var(--text-muted)]">
@@ -166,15 +166,15 @@ export default function TutoSection({ themeKey = "A" }) {
                       </p>
                     </motion.div>
                   ) : (
-                    <motion.div key={tuto.id} {...fade} className="flex flex-col gap-7 pt-2">
+                    <motion.div key={tuto.id} {...fade} className="flex flex-col gap-5 pt-0">
                       <div className="flex flex-wrap items-baseline justify-between gap-4">
-                        <h2 className="text-[56px] leading-[1.06] tracking-tight text-[var(--accent-primary)] xl:text-[68px]">
+                        <h2 className="text-[56px] leading-[1.06] tracking-tighter text-[var(--accent-primary)] xl:text-[80px]">
                           {tuto.intro}
                         </h2>
                         <span className="text-[14px] text-[var(--text-muted)]">{tuto.tagline}</span>
                       </div>
-                      <div className="grid grid-cols-12 items-center gap-10">
-                        <div className="col-span-5">
+                      <div className="grid grid-cols-12 items-start gap-10">
+                        <div className="col-span-5 -mt-1">
                           <Description {...tuto} />
                         </div>
                         <div className="col-span-7">
