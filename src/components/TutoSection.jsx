@@ -68,23 +68,35 @@ const fade = {
   transition: { duration: 0.28, ease: EASE_SMOOTH },
 };
 
-function Description({ title, text, steps, className = "" }) {
+function Description({ title, text, steps, className = "", compact = false }) {
   return (
-    <div className={`flex flex-col gap-3.5 ${className}`}>
-      <h3 className="text-[28px] leading-[34px] tracking-tight lg:text-[34px] lg:leading-[40px]">{title}</h3>
-      <p className="text-[14px] leading-[22px] text-[var(--text-muted)] lg:text-[15px]">{text}</p>
-      <ol className="flex flex-col gap-2.5">
+    <div className={`flex flex-col ${compact ? "gap-2" : "gap-3.5"} ${className}`}>
+      <h3 className={compact ? "text-[22px] leading-[26px] tracking-tight" : "text-[28px] leading-[34px] tracking-tight lg:text-[34px] lg:leading-[40px]"}>
+        {title}
+      </h3>
+      <p className={compact ? "line-clamp-2 text-[12.5px] leading-[18px] text-[var(--text-muted)]" : "text-[14px] leading-[22px] text-[var(--text-muted)] lg:text-[15px]"}>
+        {text}
+      </p>
+      <ol className={`flex flex-col ${compact ? "gap-1.5" : "gap-2.5"}`}>
         {steps.map((step) => (
           <li
             key={step.title}
-            className="flex items-center gap-3 rounded-[20px] border border-[var(--border-color)]/80 bg-[var(--card-bg,#FFFFFF)] p-3 [box-shadow:var(--card-shadow)]"
+            className={`flex items-center gap-2.5 rounded-[16px] border border-[var(--border-color)]/80 bg-[var(--card-bg,#FFFFFF)] [box-shadow:var(--card-shadow)] ${
+              compact ? "px-2.5 py-2" : "rounded-[20px] p-3"
+            }`}
           >
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--hero-text)]">
-              <step.Icon className="h-4 w-4" aria-hidden="true" />
+            <span
+              className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--hero-text)] ${
+                compact ? "h-8 w-8" : "h-9 w-9"
+              }`}
+            >
+              <step.Icon className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden="true" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[14px] leading-snug">{step.title}</span>
-              <span className="block text-[12px] leading-[17px] text-[var(--text-muted)]">{step.text}</span>
+              <span className={`block leading-snug ${compact ? "text-[13px]" : "text-[14px]"}`}>{step.title}</span>
+              <span className={`block text-[var(--text-muted)] ${compact ? "line-clamp-1 text-[11px] leading-[15px]" : "text-[12px] leading-[17px]"}`}>
+                {step.text}
+              </span>
             </span>
           </li>
         ))}
@@ -112,19 +124,31 @@ function Captures({ label, desktop, phone }) {
 
 export default function TutoSection({ themeKey = "A" }) {
   const ref = useRef(null);
+  const mobileRef = useRef(null);
   const [step, setStep] = useState(0);
+  const [mobileIndex, setMobileIndex] = useState(0);
+
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 260, damping: 32, restDelta: 0.001 });
   const total = TUTOS.length * 2;
+
+  const { scrollYProgress: mobileProgress } = useScroll({ target: mobileRef, offset: ["start start", "end end"] });
+  const smoothMobileProgress = useSpring(mobileProgress, { stiffness: 260, damping: 32, restDelta: 0.001 });
 
   useMotionValueEvent(scrollYProgress, "change", (value) => {
     const next = Math.min(total - 1, Math.max(0, Math.floor(value * total)));
     setStep((prev) => (prev === next ? prev : next));
   });
 
+  useMotionValueEvent(mobileProgress, "change", (value) => {
+    const next = Math.min(TUTOS.length - 1, Math.max(0, Math.floor(value * TUTOS.length)));
+    setMobileIndex((prev) => (prev === next ? prev : next));
+  });
+
   const index = Math.floor(step / 2);
   const tuto = TUTOS[index];
   const isIntro = step % 2 === 0;
+  const mobileTuto = TUTOS[mobileIndex];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -137,7 +161,6 @@ export default function TutoSection({ themeKey = "A" }) {
         {/* Ordinateur : écran fixe, intro épurée puis contenu complet */}
         <div ref={ref} className="relative hidden lg:block" style={{ height: `${total * 72 + 24}vh` }}>
           <div className="sticky top-0 flex h-dvh flex-col justify-start overflow-hidden pt-10">
-            {/* Barre de progression globale */}
             <div className="mx-auto mb-6 h-1 w-full max-w-[1280px] overflow-hidden rounded-full bg-[var(--container-high)]/70 px-8">
               <motion.div
                 style={{ scaleX: smoothProgress, transformOrigin: "0% 50%" }}
@@ -189,27 +212,65 @@ export default function TutoSection({ themeKey = "A" }) {
           </div>
         </div>
 
-        {/* Téléphone et tablette : sections les unes sous les autres */}
-        <div className="mx-auto flex max-w-[760px] flex-col gap-14 overflow-hidden px-4 py-12 lg:hidden">
-          {TUTOS.map((item) => (
-            <motion.article
-              key={item.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              className="flex flex-col gap-5"
-            >
-              <div className="flex flex-col items-center gap-1.5 text-center">
-                <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--accent-primary)]">
-                  <item.Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </span>
-                <h2 className="text-[36px] leading-[42px]">{item.intro}</h2>
-              </div>
-              <Description {...item} />
-              <Captures {...item} />
-            </motion.article>
-          ))}
+        {/* Téléphone et tablette : transition uniquement au scroll, 1 écran visible */}
+        <div ref={mobileRef} className="relative lg:hidden" style={{ height: `${TUTOS.length * 100}vh` }}>
+          <div className="sticky top-0 mx-auto flex h-dvh max-h-dvh w-full max-w-[760px] flex-col justify-between overflow-hidden px-4 py-5">
+            {/* Fine barre de progression de scroll */}
+            <div className="h-1 w-full shrink-0 overflow-hidden rounded-full bg-[var(--container-high)]/70">
+              <motion.div
+                style={{ scaleX: smoothMobileProgress, transformOrigin: "0% 50%" }}
+                className="h-full w-full rounded-full bg-[var(--accent-primary)]"
+              />
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.article
+                key={mobileTuto.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ duration: 0.28, ease: EASE_SMOOTH }}
+                className="flex min-h-0 flex-1 flex-col justify-center gap-5 py-3"
+              >
+                {/* En-tête : label agrandi + titre à gauche, capture téléphone pivotée et plus grande à droite */}
+                <div className="flex shrink-0 items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <span className="mb-1 inline-flex items-center gap-1.5 text-[18px] tracking-tight text-[var(--accent-primary)]">
+                      <mobileTuto.Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{mobileTuto.label}</span>
+                    </span>
+                    <h2 className="text-[32px] text-center leading-[1.02] tracking-tight sm:text-[38px]">
+                      {mobileTuto.intro}
+                    </h2>
+                  </div>
+
+                  <div className="shrink-0 pr-1">
+                    <img
+                      src={mobileTuto.phone}
+                      alt={`${mobileTuto.label} sur téléphone`}
+                      className="h-[190px] w-[104px] rotate-6 rounded-[18px] border-[3px] border-[var(--text-primary)] object-cover object-top shadow-xl sm:h-[220px] sm:w-[120px]"
+                    />
+                  </div>
+                </div>
+
+                <div className="min-h-0">
+                  <Description {...mobileTuto} compact />
+                </div>
+              </motion.article>
+            </AnimatePresence>
+
+            {/* Discrets indicateurs de progression (non cliquables) */}
+            <div className="flex shrink-0 items-center justify-center gap-1.5 pb-1" aria-hidden="true">
+              {TUTOS.map((item, i) => (
+                <span
+                  key={item.id}
+                  className={`h-1.5 rounded-full transition-all ${
+                    i === mobileIndex ? "w-6 bg-[var(--accent-primary)]" : "w-1.5 bg-[var(--container-high)]"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </section>
     </MotionConfig>
