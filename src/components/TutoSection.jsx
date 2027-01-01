@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion, MotionConfig, useMotionValueEvent, useScroll, useSpring } from "framer-motion";
-import { CalendarDays, LayoutDashboard, Move, PieChart, Plus, Repeat2, Scaling, Target, Wallet, ArrowLeftRight, Flag } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, ArrowUpDown, CalendarDays, Flag, LayoutDashboard, Move, PieChart, Plus, Repeat2, Scaling, Target, Wallet } from "lucide-react";
 import dashboardPC from "../assets/dashbordPC.png";
 import dashboardPhone from "../assets/DashbordPHONE.jpg";
 import objectifsPC from "../assets/ObjectifsPC.png";
@@ -122,22 +122,44 @@ function Captures({ label, desktop, phone }) {
   );
 }
 
+function MobileScrollHint({ index, total }) {
+  const isFirst = index === 0;
+  const isLast = index === total - 1;
+  const nextLabel = TUTOS[index + 1]?.label;
+  const HintIcon = isFirst ? ArrowDown : isLast ? ArrowUp : ArrowUpDown;
+  const text = isFirst
+    ? `Scroll down · ${nextLabel}`
+    : isLast
+      ? "Scroll up pour revenir"
+      : `Scroll up / down · ${nextLabel}`;
+
+  return (
+    <motion.p
+      animate={{ y: isFirst ? [0, 3, 0] : isLast ? [0, -3, 0] : 0 }}
+      transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+      className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] leading-tight text-[var(--text-muted)]"
+    >
+      <HintIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+      <span>{text}</span>
+    </motion.p>
+  );
+}
+
 export default function TutoSection({ themeKey = "A" }) {
   const ref = useRef(null);
   const mobileRef = useRef(null);
-  const [step, setStep] = useState(0);
+  const [desktopIndex, setDesktopIndex] = useState(0);
   const [mobileIndex, setMobileIndex] = useState(0);
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 260, damping: 32, restDelta: 0.001 });
-  const total = TUTOS.length * 2;
 
   const { scrollYProgress: mobileProgress } = useScroll({ target: mobileRef, offset: ["start start", "end end"] });
   const smoothMobileProgress = useSpring(mobileProgress, { stiffness: 260, damping: 32, restDelta: 0.001 });
 
   useMotionValueEvent(scrollYProgress, "change", (value) => {
-    const next = Math.min(total - 1, Math.max(0, Math.floor(value * total)));
-    setStep((prev) => (prev === next ? prev : next));
+    const next = Math.min(TUTOS.length - 1, Math.max(0, Math.floor(value * TUTOS.length)));
+    setDesktopIndex((prev) => (prev === next ? prev : next));
   });
 
   useMotionValueEvent(mobileProgress, "change", (value) => {
@@ -145,9 +167,7 @@ export default function TutoSection({ themeKey = "A" }) {
     setMobileIndex((prev) => (prev === next ? prev : next));
   });
 
-  const index = Math.floor(step / 2);
-  const tuto = TUTOS[index];
-  const isIntro = step % 2 === 0;
+  const tuto = TUTOS[desktopIndex];
   const mobileTuto = TUTOS[mobileIndex];
 
   return (
@@ -158,8 +178,8 @@ export default function TutoSection({ themeKey = "A" }) {
         aria-label="Découvrir RemindMe"
         className="righteous-regular w-full bg-[var(--page-bg)] text-[var(--text-primary)]"
       >
-        {/* Ordinateur : écran fixe, intro épurée puis contenu complet */}
-        <div ref={ref} className="relative hidden lg:block" style={{ height: `${total * 72 + 24}vh` }}>
+        {/* Ordinateur : écran fixe, transition directe entre les pages au scroll */}
+        <div ref={ref} className="relative hidden lg:block" style={{ height: `${TUTOS.length * 100}vh` }}>
           <div className="sticky top-0 flex h-dvh flex-col justify-start overflow-hidden pt-10">
             <div className="mx-auto mb-6 h-1 w-full max-w-[1280px] overflow-hidden rounded-full bg-[var(--container-high)]/70 px-8">
               <motion.div
@@ -171,41 +191,22 @@ export default function TutoSection({ themeKey = "A" }) {
             <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col px-8 pb-10">
               <div className="flex flex-1 flex-col justify-center pt-6">
                 <AnimatePresence mode="wait">
-                  {isIntro ? (
-                    <motion.div
-                      key={`${tuto.id}-intro`}
-                      {...fade}
-                      className="flex flex-1 flex-col items-center justify-center gap-3 pb-16 text-center"
-                    >
-                      <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--card-bg,#FFFFFF)] px-4 py-1 text-[15px] text-[var(--accent-primary)]">
-                        <tuto.Icon className="h-7.5 w-7.5" aria-hidden="true" />
-                        <span>{tuto.label}</span>
-                      </span>
-                      <h2 className="text-[90px] leading-[1.04] tracking-tight">
+                  <motion.div key={tuto.id} {...fade} className="flex flex-col gap-5 pt-0">
+                    <div className="flex flex-wrap items-baseline justify-between gap-4">
+                      <h2 className="text-[56px] leading-[1.06] tracking-tighter text-[var(--accent-primary)] xl:text-[80px]">
                         {tuto.intro}
                       </h2>
-                      <p className="max-w-[44ch] text-[20px] text-[var(--text-muted)]">
-                        {tuto.tagline}
-                      </p>
-                    </motion.div>
-                  ) : (
-                    <motion.div key={tuto.id} {...fade} className="flex flex-col gap-5 pt-0">
-                      <div className="flex flex-wrap items-baseline justify-between gap-4">
-                        <h2 className="text-[56px] leading-[1.06] tracking-tighter text-[var(--accent-primary)] xl:text-[80px]">
-                          {tuto.intro}
-                        </h2>
-                        <span className="text-[14px] text-[var(--text-muted)]">{tuto.tagline}</span>
+                      <span className="text-[14px] text-[var(--text-muted)]">{tuto.tagline}</span>
+                    </div>
+                    <div className="grid grid-cols-12 items-start gap-10">
+                      <div className="col-span-5 -mt-1">
+                        <Description {...tuto} />
                       </div>
-                      <div className="grid grid-cols-12 items-start gap-10">
-                        <div className="col-span-5 -mt-1">
-                          <Description {...tuto} />
-                        </div>
-                        <div className="col-span-7">
-                          <Captures {...tuto} />
-                        </div>
+                      <div className="col-span-7">
+                        <Captures {...tuto} />
                       </div>
-                    </motion.div>
-                  )}
+                    </div>
+                  </motion.div>
                 </AnimatePresence>
               </div>
             </div>
@@ -232,16 +233,17 @@ export default function TutoSection({ themeKey = "A" }) {
                 transition={{ duration: 0.28, ease: EASE_SMOOTH }}
                 className="flex min-h-0 flex-1 flex-col justify-center gap-5 py-3"
               >
-                {/* En-tête : label agrandi + titre à gauche, capture téléphone pivotée et plus grande à droite */}
+                {/* En-tête : label + titre + indication scroll à gauche, capture téléphone pivotée à droite */}
                 <div className="flex shrink-0 items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <span className="mb-1 inline-flex items-center gap-1.5 text-[18px] tracking-tight text-[var(--accent-primary)]">
+                    <span className="mb-1 inline-flex items-center gap-1.5 text-[15px] tracking-tight text-[var(--accent-primary)]">
                       <mobileTuto.Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{mobileTuto.label}</span>
                     </span>
-                    <h2 className="text-[32px] text-center leading-[1.02] tracking-tight sm:text-[38px]">
+                    <h2 className="text-[32px] leading-[1.02] tracking-tight sm:text-[38px]">
                       {mobileTuto.intro}
                     </h2>
+                    <MobileScrollHint index={mobileIndex} total={TUTOS.length} />
                   </div>
 
                   <div className="shrink-0 pr-1">

@@ -8,6 +8,7 @@ import iconB from "../assets/remindme-icon-B.svg";
 import Footer from "./Footer";
 import TutoSection from "./TutoSection";
 import HeroDesktop from "./HeroDesktop";
+import FaqSection from "./FaqSection";
 import {
   BalanceWidget,
   BudgetWidget,
@@ -333,6 +334,7 @@ function HeroBody({ onLoginClick, onDashboardClick }) {
         </main>
       </div>
 <TutoSection themeKey={themeKey} />
+<FaqSection themeKey={themeKey}/>
       <Footer themeKey={themeKey} onLoginClick={onLoginClick} onDiscoverClick={scrollToDiscover} onDashboardClick={onDashboardClick} />
     </section>
   );
