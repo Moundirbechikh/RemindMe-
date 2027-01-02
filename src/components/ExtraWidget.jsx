@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   BarChart3,
   BellRing,
+  Calendar,
   CalendarDays,
   CheckCircle2,
   Circle,
@@ -19,6 +20,7 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
+import { periodState, scoreOf } from "./ObjectifsPage";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1];
 const RING_RADIUS = 40;
@@ -26,6 +28,7 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const CHAR_W = 0.66;
 const FORM_H = 36;
 const DAYS_LONG = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+const MONTHS_SHORT = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
 const CHART_COLORS = [
   "var(--accent-primary)",
@@ -84,6 +87,10 @@ export const EXTRA_SPECS = {
   gauge: spec("gauge", "Jauge d’épargne", "Part des entrées conservée ce mois-ci", Gauge),
   heatmap: spec("heatmap", "Carte de régularité", "Activité des 35 derniers jours", Grid3x3),
   priority: spec("priority", "Priorités", "Répartition de tes objectifs", ListOrdered),
+  weekly: spec("weekly", "Objectifs de la semaine", "Complétés ou non", Target),
+  agenda: spec("agenda", "Objectifs datés", "Pour une seule fois", ListOrdered),
+  monthscore: spec("monthscore", "Bilan du mois", "Taux de réussite", CalendarDays),
+  yearscore: spec("yearscore", "Bilan de l'année", "Mois par mois", BarChart3),
 };
 
 export const WIDGET_SPECS = { ...BASE_SPECS, ...EXTRA_SPECS };
@@ -381,6 +388,17 @@ function Unit({ children }) {
 
 const SVG = "min-h-0 w-full flex-1";
 
+function EmptyWidgetState({ Icon, message }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[var(--border-color)] bg-[var(--page-bg)]/70 px-3 py-4 text-center">
+      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--container-high)] text-[var(--accent-primary)]">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <p className="text-[12px] leading-snug text-[var(--text-muted)]">{message}</p>
+    </div>
+  );
+}
+
 function Radar({ goals }) {
   const totals = Array(7).fill(0);
   goals.forEach((g) =>
@@ -472,7 +490,184 @@ function Priorities({ goals }) {
   );
 }
 
-const CHARTS = { radar: Radar, gauge: SavingsGauge, heatmap: Heatmap, priority: Priorities };
+function Weekly({ goals }) {
+  const items = goals
+    .filter((g) => g.frequency === "weekly")
+    .map((g) => {
+      const p = periodState(g, new Date());
+      const target = Math.max(1, Number(g.target) || 1);
+      const count = Number(p.count) || 0;
+      const done = p.label === "Réussi" || count >= target;
+      const pct = clamp(Math.round((count / target) * 100), 0, 100);
+      return { id: g.id, title: g.title, count, target, done, pct };
+    });
+
+  if (!items.length) {
+    return <EmptyWidgetState Icon={Target} message="Aucun objectif hebdomadaire." />;
+  }
+
+  const doneCount = items.filter((item) => item.done).length;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+        <span>Suivi hebdo</span>
+        <span className="rounded-full bg-[var(--container-high)] px-2 py-0.5 tabular-nums text-[var(--accent-primary)]">
+          {doneCount}/{items.length} validés
+        </span>
+      </div>
+
+      <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto pr-0.5">
+        {items.map((item) => (
+          <li
+            key={item.id}
+            className="flex flex-col gap-1.5 rounded-[14px] border border-[var(--border-color)]/75 bg-[var(--page-bg)]/80 px-3 py-2"
+          >
+            <div className="flex items-center justify-between gap-2 text-[12px]">
+              <span className="flex min-w-0 items-center gap-2">
+                {item.done ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+                ) : (
+                  <Circle className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                )}
+                <span className={`truncate ${item.done ? "line-through opacity-70" : "text-[var(--text-primary)]"}`}>
+                  {item.title}
+                </span>
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] tabular-nums ${
+                  item.done
+                    ? "bg-[var(--accent-primary)] text-[var(--hero-text)]"
+                    : "bg-[var(--pending-bg)] text-[var(--pending-text)]"
+                }`}
+              >
+                {item.count}/{item.target}
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--container-high)]">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${item.pct}%` }}
+                transition={{ duration: 0.4, ease: EASE_SMOOTH }}
+                className="h-full rounded-full bg-[var(--accent-primary)]"
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Agenda({ goals }) {
+  const items = goals
+    .filter((g) => g.frequency === "once" && !g.done && g.deadline)
+    .sort((a, b) => a.deadline.localeCompare(b.deadline))
+    .map((g) => ({
+      id: g.id,
+      title: g.title,
+      date: g.deadline.split("-").reverse().slice(0, 2).join("/"),
+    }));
+
+  if (!items.length) {
+    return <EmptyWidgetState Icon={Calendar} message="Aucun objectif daté." />;
+  }
+
+  return (
+    <ul className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-auto pl-3 pr-0.5">
+      <span className="pointer-events-none absolute bottom-2 left-[5px] top-2 w-px bg-[var(--border-color)]" aria-hidden="true" />
+      {items.map((item) => (
+        <li
+          key={item.id}
+          className="relative flex items-center justify-between gap-2 rounded-[14px] border border-[var(--border-color)]/75 bg-[var(--page-bg)]/80 px-3 py-2 text-[12px]"
+        >
+          <span
+            className="absolute -left-[11px] h-2.5 w-2.5 rounded-full border-2 border-[var(--card-bg,#FFFFFF)] bg-[var(--accent-primary)]"
+            aria-hidden="true"
+          />
+          <span className="min-w-0 truncate text-[var(--text-primary)]">{item.title}</span>
+          <span className="shrink-0 rounded-full bg-[var(--container-high)] px-2 py-0.5 text-[10.5px] tabular-nums text-[var(--accent-primary)]">
+            {item.date}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MonthScore({ goals }) {
+  const n = new Date();
+  const s = scoreOf(goals, new Date(n.getFullYear(), n.getMonth(), 1), new Date(n.getFullYear(), n.getMonth() + 1, 0));
+  const pct = clamp(Number(s.percent) || 0, 0, 100);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-3 rounded-[18px] bg-[var(--page-bg)]/75 p-3.5">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="text-[34px] leading-none tabular-nums tracking-tight text-[var(--text-primary)]">
+            {pct}%
+          </p>
+          <p className="mt-1.5 text-[12px] text-[var(--text-muted)]">
+            {s.done}/{s.total} réussis ce mois
+          </p>
+        </div>
+        <span className="rounded-full bg-[var(--container-high)] px-2.5 py-1 text-[10.5px] uppercase tracking-wider text-[var(--accent-primary)]">
+          Mensuel
+        </span>
+      </div>
+
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--container-high)]">
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 0.45, ease: EASE_SMOOTH }}
+          className="h-full rounded-full bg-[var(--accent-primary)]"
+        />
+      </div>
+    </div>
+  );
+}
+
+function YearScore({ goals }) {
+  const y = new Date().getFullYear();
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const s = scoreOf(goals, new Date(y, i, 1), new Date(y, i + 1, 0));
+    return { month: i, percent: clamp(Number(s.percent) || 0, 0, 100) };
+  });
+  const avg = Math.round(months.reduce((acc, m) => acc + m.percent, 0) / 12);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-2 rounded-[18px] bg-[var(--page-bg)]/75 p-3">
+      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+        <span>Année {y}</span>
+        <span className="tabular-nums text-[var(--accent-primary)]">Moy. {avg}%</span>
+      </div>
+
+      <div className="flex min-h-[82px] flex-1 items-end gap-1.5 border-b border-[var(--border-color)] pb-1">
+        {months.map((m) => (
+          <div key={m.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+            <motion.span
+              initial={{ height: 0 }}
+              animate={{ height: `${Math.max(6, m.percent)}%` }}
+              transition={{ duration: 0.35, delay: m.month * 0.025, ease: EASE_SMOOTH }}
+              title={`${MONTHS_SHORT[m.month]} : ${m.percent}%`}
+              className="w-full rounded-t-[6px] bg-[var(--accent-primary)]"
+              style={{ opacity: m.percent > 0 ? 0.45 + (m.percent / 100) * 0.55 : 0.2 }}
+            />
+            <span className="text-[9px] leading-none text-[var(--text-muted)]">
+              {MONTHS_SHORT[m.month]}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const CHARTS = {
+  radar: Radar, gauge: SavingsGauge, heatmap: Heatmap, priority: Priorities,
+  weekly: Weekly, agenda: Agenda, monthscore: MonthScore, yearscore: YearScore,
+};
 
 export function BaseWidget({ type, width, height, isPreview = false, data, actions }) {
   const m = getWidgetMetrics(width, height, isPreview);
@@ -725,10 +920,17 @@ export default function ExtraWidget({ type, goals, transactions, isPreview, widt
   if (BASE_SPECS[type]) {
     return <BaseWidget type={type} width={width ?? 280} height={height ?? 200} isPreview={isPreview} data={data} actions={actions} />;
   }
+  const specItem = EXTRA_SPECS[type];
+  const SpecIcon = specItem?.Icon ?? Target;
   const Chart = CHARTS[type];
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col gap-1.5" style={{ height: isPreview ? 160 : "100%" }}>
-      <p className="truncate text-[12px] text-[var(--accent-primary)]">{EXTRA_SPECS[type].title}</p>
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-2" style={{ height: isPreview ? 160 : "100%" }}>
+      <div className="flex items-center gap-1.5 text-[12px] text-[var(--accent-primary)]">
+        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--container-high)]">
+          <SpecIcon className="h-3 w-3" aria-hidden="true" />
+        </span>
+        <p className="truncate">{specItem?.title}</p>
+      </div>
       <Chart goals={goals} transactions={transactions} />
     </div>
   );

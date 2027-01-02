@@ -1,21 +1,58 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion, MotionConfig, useMotionValueEvent, useScroll, useSpring } from "framer-motion";
-import { ArrowDown, ArrowLeftRight, ArrowUp, ArrowUpDown, CalendarDays, Flag, LayoutDashboard, Move, PieChart, Plus, Repeat2, Scaling, Target, Wallet } from "lucide-react";
-import dashboardPC from "../assets/dashbordPC.png";
-import dashboardPhone from "../assets/DashbordPHONE.jpg";
-import objectifsPC from "../assets/ObjectifsPC.png";
-import objectifsPhone from "../assets/ObjectifsPHONE.jpg";
-import soldePC from "../assets/SoldePC.png";
-import soldePhone from "../assets/SoldePHONE.jpg";
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  ArrowUpDown,
+  CalendarDays,
+  Flag,
+  LayoutDashboard,
+  Move,
+  PieChart,
+  Plus,
+  Repeat2,
+  Scaling,
+  Target,
+  Wallet,
+} from "lucide-react";
+
+import dashboardPCA from "../assets/dashbordPC.png";
+import dashboardPhoneA from "../assets/DashbordPHONE.jpg";
+import objectifsPCA from "../assets/ObjectifsPC.png";
+import objectifsPhoneA from "../assets/ObjectifsPHONE.jpg";
+import soldePCA from "../assets/SoldePC.png";
+import soldePhoneA from "../assets/SoldePHONE.jpg";
+
+import dashboardPCB from "../assets/DashbordPC1.png";
+import dashboardPhoneB from "../assets/DashbordPHONE1.jpg";
+import objectifsPCB from "../assets/ObjectifsPC1.png";
+import objectifsPhoneB from "../assets/ObjectifsPHONE1.jpg";
+import soldePCB from "../assets/SoldePC1.png";
+import soldePhoneB from "../assets/SoldePHONE1.jpg";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1];
+
+const MEDIA_BY_THEME = {
+  A: {
+    dashboard: { desktop: dashboardPCA, phone: dashboardPhoneA },
+    objectifs: { desktop: objectifsPCA, phone: objectifsPhoneA },
+    solde: { desktop: soldePCA, phone: soldePhoneA },
+  },
+  B: {
+    dashboard: { desktop: dashboardPCB, phone: dashboardPhoneB },
+    objectifs: { desktop: objectifsPCB, phone: objectifsPhoneB },
+    solde: { desktop: soldePCB, phone: soldePhoneB },
+  },
+};
 
 const TUTOS = [
   {
     id: "dashboard",
     Icon: LayoutDashboard,
     label: "Dashboard",
-    intro: "Votre Dashboard",
+    introLines: ["Votre Dashboard"],
+    introDesktop: "Votre Dashboard",
     tagline: "Un écran modulaire pensé pour ta journée.",
     title: "Compose ton écran à ta façon",
     text: "Ton tableau de bord réunit ta journée en un coup d’œil. Choisis parmi plus de dix widgets : objectifs, solde, alertes, graphiques et bien plus.",
@@ -24,14 +61,13 @@ const TUTOS = [
       { Icon: Move, title: "Déplacer", text: "Sur ordinateur, glisse un widget pour le placer où tu veux." },
       { Icon: Scaling, title: "Redimensionner", text: "Tire le coin en bas à droite pour l’agrandir ou le réduire." },
     ],
-    desktop: dashboardPC,
-    phone: dashboardPhone,
   },
   {
     id: "objectifs",
     Icon: Target,
     label: "Objectifs",
-    intro: "Gestion de vos objectifs",
+    introLines: ["Gestion", "de vos", "objectifs"],
+    introDesktop: "Gestion de vos objectifs",
     tagline: "Des habitudes claires, un suivi régulier.",
     title: "Avance un jour après l’autre",
     text: "Crée tes habitudes et tes tâches, puis suis tes progrès dans le temps.",
@@ -40,14 +76,13 @@ const TUTOS = [
       { Icon: Flag, title: "Fixer la priorité", text: "De basse à critique, avec une échéance si tu veux." },
       { Icon: CalendarDays, title: "Suivre", text: "Le calendrier garde l’historique de tes réalisations." },
     ],
-    desktop: objectifsPC,
-    phone: objectifsPhone,
   },
   {
     id: "solde",
     Icon: Wallet,
     label: "Solde",
-    intro: "Gérez votre solde",
+    introLines: ["Gérez", "votre", "solde"],
+    introDesktop: "Gérez votre solde",
     tagline: "Tes entrées, dépenses et bilans sans friction.",
     title: "Sache où va ton argent",
     text: "Note tes entrées et tes sorties, et garde ton solde sous les yeux.",
@@ -56,8 +91,6 @@ const TUTOS = [
       { Icon: PieChart, title: "Analyser", text: "Compare par semaine, mois ou année avec les graphiques." },
       { Icon: Wallet, title: "Retrouver", text: "Cherche et modifie chaque opération dans le journal." },
     ],
-    desktop: soldePC,
-    phone: soldePhone,
   },
 ];
 
@@ -68,13 +101,31 @@ const fade = {
   transition: { duration: 0.28, ease: EASE_SMOOTH },
 };
 
+function progressToIndex(value, count) {
+  if (value >= 0.66) return Math.min(count - 1, 2);
+  if (value >= 0.33) return Math.min(count - 1, 1);
+  return 0;
+}
+
 function Description({ title, text, steps, className = "", compact = false }) {
   return (
     <div className={`flex flex-col ${compact ? "gap-2" : "gap-3.5"} ${className}`}>
-      <h3 className={compact ? "text-[22px] leading-[26px] tracking-tight" : "text-[28px] leading-[34px] tracking-tight lg:text-[34px] lg:leading-[40px]"}>
+      <h3
+        className={
+          compact
+            ? "text-[22px] leading-[26px] tracking-tight"
+            : "text-[28px] leading-[34px] tracking-tight lg:text-[34px] lg:leading-[40px]"
+        }
+      >
         {title}
       </h3>
-      <p className={compact ? "line-clamp-2 text-[12.5px] leading-[18px] text-[var(--text-muted)]" : "text-[14px] leading-[22px] text-[var(--text-muted)] lg:text-[15px]"}>
+      <p
+        className={
+          compact
+            ? "line-clamp-2 text-[12.5px] leading-[18px] text-[var(--text-muted)]"
+            : "text-[14px] leading-[22px] text-[var(--text-muted)] lg:text-[15px]"
+        }
+      >
         {text}
       </p>
       <ol className={`flex flex-col ${compact ? "gap-1.5" : "gap-2.5"}`}>
@@ -94,7 +145,11 @@ function Description({ title, text, steps, className = "", compact = false }) {
             </span>
             <span className="min-w-0">
               <span className={`block leading-snug ${compact ? "text-[13px]" : "text-[14px]"}`}>{step.title}</span>
-              <span className={`block text-[var(--text-muted)] ${compact ? "line-clamp-1 text-[11px] leading-[15px]" : "text-[12px] leading-[17px]"}`}>
+              <span
+                className={`block text-[var(--text-muted)] ${
+                  compact ? "line-clamp-1 text-[11px] leading-[15px]" : "text-[12px] leading-[17px]"
+                }`}
+              >
                 {step.text}
               </span>
             </span>
@@ -137,7 +192,7 @@ function MobileScrollHint({ index, total }) {
     <motion.p
       animate={{ y: isFirst ? [0, 3, 0] : isLast ? [0, -3, 0] : 0 }}
       transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-      className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] leading-tight text-[var(--text-muted)]"
+      className="mt-2 inline-flex items-center justify-center gap-1.5 text-[11.5px] leading-tight text-[var(--text-muted)]"
     >
       <HintIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
       <span>{text}</span>
@@ -148,8 +203,11 @@ function MobileScrollHint({ index, total }) {
 export default function TutoSection({ themeKey = "A" }) {
   const ref = useRef(null);
   const mobileRef = useRef(null);
+
   const [desktopIndex, setDesktopIndex] = useState(0);
   const [mobileIndex, setMobileIndex] = useState(0);
+
+  const mediaSet = MEDIA_BY_THEME[themeKey === "B" ? "B" : "A"];
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 260, damping: 32, restDelta: 0.001 });
@@ -158,17 +216,20 @@ export default function TutoSection({ themeKey = "A" }) {
   const smoothMobileProgress = useSpring(mobileProgress, { stiffness: 260, damping: 32, restDelta: 0.001 });
 
   useMotionValueEvent(scrollYProgress, "change", (value) => {
-    const next = Math.min(TUTOS.length - 1, Math.max(0, Math.floor(value * TUTOS.length)));
+    const next = progressToIndex(value, TUTOS.length);
     setDesktopIndex((prev) => (prev === next ? prev : next));
   });
 
   useMotionValueEvent(mobileProgress, "change", (value) => {
-    const next = Math.min(TUTOS.length - 1, Math.max(0, Math.floor(value * TUTOS.length)));
+    const next = progressToIndex(value, TUTOS.length);
     setMobileIndex((prev) => (prev === next ? prev : next));
   });
 
   const tuto = TUTOS[desktopIndex];
+  const tutoMedia = mediaSet[tuto.id];
+
   const mobileTuto = TUTOS[mobileIndex];
+  const mobileMedia = mediaSet[mobileTuto.id];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -191,10 +252,10 @@ export default function TutoSection({ themeKey = "A" }) {
             <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col px-8 pb-10">
               <div className="flex flex-1 flex-col justify-center pt-6">
                 <AnimatePresence mode="wait">
-                  <motion.div key={tuto.id} {...fade} className="flex flex-col gap-5 pt-0">
+                  <motion.div key={`${themeKey}-${tuto.id}`} {...fade} className="flex flex-col gap-5 pt-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-4">
-                      <h2 className="text-[56px] leading-[1.06] tracking-tighter text-[var(--accent-primary)] xl:text-[80px]">
-                        {tuto.intro}
+                      <h2 className="text-[56px] leading-[1.06] tracking-tighter text-[var(--accent-primary)] xl:text-[85px]">
+                        {tuto.introDesktop}
                       </h2>
                       <span className="text-[14px] text-[var(--text-muted)]">{tuto.tagline}</span>
                     </div>
@@ -203,7 +264,7 @@ export default function TutoSection({ themeKey = "A" }) {
                         <Description {...tuto} />
                       </div>
                       <div className="col-span-7">
-                        <Captures {...tuto} />
+                        <Captures label={tuto.label} desktop={tutoMedia.desktop} phone={tutoMedia.phone} />
                       </div>
                     </div>
                   </motion.div>
@@ -213,7 +274,7 @@ export default function TutoSection({ themeKey = "A" }) {
           </div>
         </div>
 
-        {/* Téléphone et tablette : transition uniquement au scroll, 1 écran visible */}
+        {/* Téléphone et tablette : scroll natif piloté par useScroll, 1 écran visible */}
         <div ref={mobileRef} className="relative lg:hidden" style={{ height: `${TUTOS.length * 100}vh` }}>
           <div className="sticky top-0 mx-auto flex h-dvh max-h-dvh w-full max-w-[760px] flex-col justify-between overflow-hidden px-4 py-5">
             {/* Fine barre de progression de scroll */}
@@ -226,29 +287,34 @@ export default function TutoSection({ themeKey = "A" }) {
 
             <AnimatePresence mode="wait">
               <motion.article
-                key={mobileTuto.id}
+                key={`${themeKey}-${mobileTuto.id}`}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
                 transition={{ duration: 0.28, ease: EASE_SMOOTH }}
                 className="flex min-h-0 flex-1 flex-col justify-center gap-5 py-3"
               >
-                {/* En-tête : label + titre + indication scroll à gauche, capture téléphone pivotée à droite */}
+                {/* En-tête : intro centrée à gauche, capture téléphone pivotée à droite */}
                 <div className="flex shrink-0 items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-1 flex-col items-center text-center">
                     <span className="mb-1 inline-flex items-center gap-1.5 text-[15px] tracking-tight text-[var(--accent-primary)]">
                       <mobileTuto.Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{mobileTuto.label}</span>
                     </span>
-                    <h2 className="text-[32px] leading-[1.02] tracking-tight sm:text-[38px]">
-                      {mobileTuto.intro}
+                    <h2 className="text-[30px] leading-[1.03] tracking-tight sm:text-[36px]">
+                      {mobileTuto.introLines.map((line, i) => (
+                        <span key={line} className="block">
+                          {line}
+                          {i < mobileTuto.introLines.length - 1 ? <br /> : null}
+                        </span>
+                      ))}
                     </h2>
                     <MobileScrollHint index={mobileIndex} total={TUTOS.length} />
                   </div>
 
                   <div className="shrink-0 pr-1">
                     <img
-                      src={mobileTuto.phone}
+                      src={mobileMedia.phone}
                       alt={`${mobileTuto.label} sur téléphone`}
                       className="h-[190px] w-[104px] rotate-6 rounded-[18px] border-[3px] border-[var(--text-primary)] object-cover object-top shadow-xl sm:h-[220px] sm:w-[120px]"
                     />
@@ -261,7 +327,7 @@ export default function TutoSection({ themeKey = "A" }) {
               </motion.article>
             </AnimatePresence>
 
-            {/* Discrets indicateurs de progression (non cliquables) */}
+            {/* Indicateurs de section (non cliquables) */}
             <div className="flex shrink-0 items-center justify-center gap-1.5 pb-1" aria-hidden="true">
               {TUTOS.map((item, i) => (
                 <span

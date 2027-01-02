@@ -1,12 +1,12 @@
 import { useId, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import { Plus, RotateCcw, SlidersHorizontal } from "lucide-react";
-import logoA from "../assets/remindme-logo-A.svg";
-import logoB from "../assets/remindme-logo-B.svg";
+import iconA from "../assets/remindme-icon-A.svg";
+import iconB from "../assets/remindme-icon-B.svg";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1];
 
-const CATEGORIES = ["Tous", "Dashboard", "Objectifs", "Solde"];
+const CATEGORIES = ["Tous", "Dashboard", "Objectifs", "Solde", "Alertes"];
 
 const FAQ_ITEMS = [
   {
@@ -15,7 +15,7 @@ const FAQ_ITEMS = [
     category: "Dashboard",
     question: "Comment ajouter, déplacer ou redimensionner un widget ?",
     answer:
-      "Active le crayon en haut à droite, ouvre le catalogue avec +, puis glisse la carte ou tire son coin bas-droit sur ordinateur.",
+      "Active le mode édition avec le crayon, ouvre le catalogue avec + pour ajouter un widget, puis glisse les cartes pour les déplacer. Sur ordinateur, tire leur coin bas-droit pour les redimensionner.",
   },
   {
     id: "layout-saved",
@@ -23,31 +23,103 @@ const FAQ_ITEMS = [
     category: "Dashboard",
     question: "Ma disposition est-elle sauvegardée automatiquement ?",
     answer:
-      "Oui. Une fois le chargement initial terminé, tes positions de grille et d'en-tête sont enregistrées après un court délai.",
-  },
-  {
-    id: "goal-frequencies",
-    num: "03",
-    category: "Objectifs",
-    question: "Quelles fréquences existent pour le suivi des objectifs ?",
-    answer:
-      "Ponctuel avec échéance, quotidien, hebdomadaire ou mensuel. Le calendrier et les alertes suivent automatiquement tes validations.",
-  },
-  {
-    id: "balance-categories",
-    num: "04",
-    category: "Solde",
-    question: "Comment fonctionnent les graphiques de solde et de dépenses ?",
-    answer:
-      "Chaque opération datée et catégorisée alimente la courbe sur 7 jours, l'écart mensuel et la répartition des sorties.",
+      "Oui. Après le chargement initial, les positions et tailles des widgets, y compris ceux de l'en-tête, sont enregistrées automatiquement après un court délai.",
   },
   {
     id: "daily-fact",
-    num: "05",
+    num: "03",
     category: "Dashboard",
-    question: "À quelle fréquence l'information du jour change-t-elle ?",
+    question: "À quelle fréquence l'information du jour est-elle actualisée ?",
     answer:
-      "Elle se rafraîchit en arrière-plan à intervalle régulier, et tu peux forcer une nouvelle info si un texte de repli s'affiche.",
+      "Elle est actualisée automatiquement environ toutes les deux minutes. Si elle ne peut pas être chargée, un message de remplacement s'affiche.",
+  },
+  {
+    id: "goal-frequencies",
+    num: "04",
+    category: "Objectifs",
+    question: "Quelles fréquences puis-je choisir pour un objectif ?",
+    answer:
+      "Tu peux créer un objectif ponctuel, quotidien, hebdomadaire ou mensuel. Pour les objectifs récurrents, tu peux aussi définir le nombre de réalisations à atteindre pendant chaque période.",
+  },
+  {
+    id: "log-goal-progress",
+    num: "05",
+    category: "Objectifs",
+    question: "Comment valider une réalisation ou corriger ma progression ?",
+    answer:
+      "Depuis Objectifs, choisis une date dans le calendrier puis utilise les commandes de la carte pour ajouter ou retirer une réalisation. La progression est comptée dans la période correspondante.",
+  },
+  {
+    id: "edit-goals",
+    num: "06",
+    category: "Objectifs",
+    question: "Puis-je modifier ou supprimer un objectif ?",
+    answer:
+      "Oui. Ouvre les actions de l'objectif pour le modifier ou le supprimer. Une suppression doit être confirmée avant d'être appliquée.",
+  },
+  {
+    id: "goal-priorities",
+    num: "07",
+    category: "Objectifs",
+    question: "À quoi servent les catégories et les priorités des objectifs ?",
+    answer:
+      "Les catégories t'aident à organiser tes objectifs. Les priorités facilitent leur repérage et permettent aux alertes de mettre en avant les objectifs les plus importants.",
+  },
+  {
+    id: "add-transaction",
+    num: "08",
+    category: "Solde",
+    question: "Comment enregistrer un revenu ou une dépense ?",
+    answer:
+      "Ajoute une opération, indique son libellé, son montant, sa catégorie et sa date, puis choisis s'il s'agit d'une entrée ou d'une sortie d'argent.",
+  },
+  {
+    id: "balance-total",
+    num: "09",
+    category: "Solde",
+    question: "À quoi correspond le solde affiché ?",
+    answer:
+      "C'est la somme de toutes les opérations enregistrées : les revenus augmentent le solde et les dépenses le diminuent. Il s'agit du suivi dans RemindMe!, pas d'une synchronisation bancaire.",
+  },
+  {
+    id: "balance-periods",
+    num: "10",
+    category: "Solde",
+    question: "Comment consulter mes dépenses sur une autre période ?",
+    answer:
+      "Utilise les choix Semaine, Mois ou Année pour actualiser les graphiques et les comparaisons avec la période précédente. La répartition par catégorie porte sur les dépenses de la période sélectionnée.",
+  },
+  {
+    id: "find-edit-transaction",
+    num: "11",
+    category: "Solde",
+    question: "Comment retrouver, modifier ou supprimer une opération ?",
+    answer:
+      "Dans la liste des opérations, recherche par libellé ou catégorie et filtre les entrées ou les sorties. Les actions de chaque opération permettent ensuite de la modifier ou de la supprimer.",
+  },
+  {
+    id: "automatic-alerts",
+    num: "12",
+    category: "Alertes",
+    question: "Quand les alertes liées à mes objectifs apparaissent-elles ?",
+    answer:
+      "Elles sont générées automatiquement lorsqu'un objectif récurrent n'a pas atteint sa cible ou qu'une échéance approche ou est dépassée. Les priorités élevées et critiques sont mises en avant.",
+  },
+  {
+    id: "alert-status",
+    num: "13",
+    category: "Alertes",
+    question: "Quelle est la différence entre lire et masquer une alerte ?",
+    answer:
+      "La marquer comme lue conserve l'alerte dans la liste. La masquer la retire des alertes actives. Tu peux réinitialiser leur état depuis la page Alertes.",
+  },
+  {
+    id: "alert-notifications",
+    num: "14",
+    category: "Alertes",
+    question: "Les alertes sont-elles des notifications push ou des e-mails ?",
+    answer:
+      "Non. Ce sont des rappels affichés dans ton espace RemindMe!, notamment sur le tableau de bord et la page Alertes. Ils sont calculés à partir de tes objectifs et de leurs échéances.",
   },
 ];
 
@@ -126,7 +198,7 @@ export default function FaqSection({ themeKey = "A" }) {
   const [activeCategory, setActiveCategory] = useState("Tous");
   const [openIds, setOpenIds] = useState(() => new Set([FAQ_ITEMS[0].id]));
 
-  const logo = themeKey === "B" ? logoB : logoA;
+  const icon = themeKey === "B" ? iconB : iconA;
 
   const visibleItems =
     activeCategory === "Tous"
@@ -162,26 +234,41 @@ export default function FaqSection({ themeKey = "A" }) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.35, ease: EASE_SMOOTH }}
-            className="flex flex-col gap-6 lg:sticky lg:top-24 lg:col-span-5"
+            className="relative flex flex-col gap-6 overflow-hidden rounded-[28px] lg:sticky lg:top-24 lg:col-span-5"
           >
+            {/* Icône en filigrane dans l'emplacement encadré en haut à droite */}
+            <motion.img
+              src={icon}
+              alt=""
+              aria-hidden="true"
+              animate={{ opacity: [0.11, 0.17, 0.11], rotate: [-4, 2, -4] }}
+              transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+              className="pointer-events-none select-none absolute -right-2 md:mb-0 -top-8 md:top-2 h-28 w-28 object-contain sm:h-32 sm:w-32 lg:opacity-10"
+            />
+
             {/* Simple texte FAQ sans badge ni fond */}
-            <span className="text-[24px] uppercase text-[var(--accent-secondary)] sm:text-[28px]">
+            <span className="relative z-10 text-[24px] uppercase text-[var(--accent-secondary)] sm:text-[28px]">
               FAQ
             </span>
 
             <h2
               id="faq-heading"
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[45px] leading-[1.02] tracking-tighter sm:text-[64px] xl:text-[80px]"
+              className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-2 text-[45px] leading-[1.02] tracking-tighter sm:text-[64px] xl:text-[80px]"
             >
-              <span>Tout savoir sur <span className="text-[var(--accent-primary)] text-[54px] sm:text-[64px] xl:text-[80px]">RemindMe!</span></span>
+              <span>
+                Tout savoir sur{" "}
+                <span className="text-[54px] text-[var(--accent-primary)] sm:text-[64px] xl:text-[80px]">
+                  RemindMe!
+                </span>
+              </span>
             </h2>
 
-            <p className="max-w-[36ch] text-[17px] leading-[26px] text-[var(--text-muted)] sm:text-[19px] sm:leading-[28px]">
+            <p className="relative z-10 max-w-[36ch] text-[17px] leading-[26px] text-[var(--text-muted)] sm:text-[19px] sm:leading-[28px]">
               Explore les réponses essentielles sur la grille de widgets, tes habitudes et ton solde.
             </p>
 
             {/* Zone de filtre explicite */}
-            <div className="flex flex-col gap-2.5 pt-1">
+            <div className="relative z-10 flex flex-col gap-2.5 pt-1">
               <div className="inline-flex items-center gap-1.5 text-[12px] uppercase tracking-wider text-[var(--text-muted)]">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
                 <span>Filtrer par thème</span>
@@ -236,7 +323,7 @@ export default function FaqSection({ themeKey = "A" }) {
                 type="button"
                 whileTap={{ scale: 0.97 }}
                 onClick={() => setOpenIds(new Set())}
-                className="inline-flex w-fit items-center gap-1.5 text-[13px] text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline"
+                className="relative z-10 inline-flex w-fit items-center gap-1.5 text-[13px] text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Tout replier</span>

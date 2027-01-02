@@ -45,6 +45,10 @@ const FREQ_LABELS = {
   monthly: "Chaque mois",
   once: "Une seule fois",
 };
+const MONTHS_SHORT = [
+  "Jan", "Fév", "Mar", "Avr", "Mai", "Juin",
+  "Juil", "Août", "Sep", "Oct", "Nov", "Déc",
+];
 const today = () => dateKey(new Date());
 const dateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
@@ -100,12 +104,433 @@ const goalCount = (goal, date) =>
       );
 const shortDay = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
+const STATE_COLOR = {
+  Réussi: "var(--accent-primary)",
+  Manqué: "var(--pending-text)",
+  "En cours": "var(--container-soft)",
+  Prévu: "var(--border-color)",
+};
+
+const STATE_BADGE = {
+  Réussi: "bg-[var(--accent-primary)] text-[var(--hero-text)]",
+  Manqué: "bg-[var(--pending-bg)] text-[var(--pending-text)]",
+  "En cours": "bg-[var(--container-high)] text-[var(--accent-primary)]",
+  Prévu: "bg-[var(--page-bg)] text-[var(--text-muted)]",
+};
+
+export const periodState = (goal, date) => {
+  const now = today();
+  const count = goalCount(goal, date);
+  const keys =
+    goal.frequency === "once"
+      ? [goal.deadline || goal.doneDate || now]
+      : getPeriodKeys(goal, date);
+  const first =
+    [String(goal.created_at || "").slice(0, 10), ...Object.keys(goal.logs || {})]
+      .filter(Boolean)
+      .sort()[0] || "";
+  const last = keys[keys.length - 1];
+  const label =
+    count >= goal.target
+      ? "Réussi"
+      : keys[0] > now
+      ? "Prévu"
+      : last >= now
+      ? "En cours"
+      : goal.frequency !== "once" && last < first
+      ? "—"
+      : "Manqué";
+  return { count, label, key: keys[0] };
+};
+
+export const periodsOf = (goal, from, to) =>
+  dateRange(from, to)
+    .filter((k) => {
+      const d = fromKey(k);
+      if (goal.frequency === "weekly") return d.getDay() === 1;
+      if (goal.frequency === "monthly") return d.getDate() === 1;
+      if (goal.frequency === "once") return k === (goal.deadline || goal.doneDate);
+      return true;
+    })
+    .map((k) => periodState(goal, fromKey(k)));
+
+export const scoreOf = (goals, from, to) => {
+  const list = goals
+    .flatMap((g) => periodsOf(g, from, to))
+    .filter((p) => p.label !== "Prévu" && p.label !== "—");
+  const done = list.filter((p) => p.label === "Réussi").length;
+  return {
+    done,
+    total: list.length,
+    percent: list.length ? Math.round((done / list.length) * 100) : 0,
+  };
+};
+
+function PeriodBarChart({ items }) {
+  return (
+    <div className="mt-3 grid grid-cols-6 gap-2 rounded-[22px] border border-[var(--border-color)]/80 bg-[var(--page-bg)]/70 p-3.5 sm:grid-cols-12 sm:gap-2.5">
+      {items.map((it) => {
+        const heightPct = Math.max(8, Math.min(100, it.value));
+        return (
+          <div
+            key={it.label}
+            className="flex h-36 flex-col items-center justify-end gap-1.5"
+          >
+            <span className="text-[10px] tabular-nums text-[var(--text-muted)]">
+              {it.text || "—"}
+            </span>
+            <div className="flex h-full w-full items-end overflow-hidden rounded-t-[10px] bg-[var(--container-high)]/75">
+              <motion.span
+                initial={{ height: 0 }}
+                animate={{ height: `${heightPct}%` }}
+                transition={{ duration: 0.35 }}
+                className="w-full rounded-t-[10px] bg-[var(--accent-primary)]"
+                style={{ opacity: it.value > 0 ? 0.45 + (it.value / 100) * 0.55 : 0.2 }}
+              />
+            </div>
+            <span className="text-[10.5px] text-[var(--text-muted)]">{it.label}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function SuiviPeriodes({ goals, selectedDate, onSelect }) {
+  const [view, setView] = useState("Semaine");
+  const date = fromKey(selectedDate);
+  const y = date.getFullYear();
+  const m = date.getMonth();
+  const monday = startWeek(date);
+  const week = Array.from({ length: 7 }, (_, i) =>
+    new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)
+  );
+  const weekly = goals.filter((g) => g.frequency === "weekly");
+  const done = weekly.filter((g) => periodState(g, date).label === "Réussi").length;
+  const weeklyPct = weekly.length ? Math.round((done / weekly.length) * 100) : 0;
+
+  const move = (dir) =>
+    onSelect(
+      dateKey(
+        view === "Semaine"
+          ? new Date(y, m, date.getDate() + 7 * dir)
+          : view === "Mois"
+          ? new Date(y, m + dir, 1)
+          : new Date(y + dir, m, 1)
+      )
+    );
+
+  const title =
+    view === "Semaine"
+      ? `${monday.toLocaleDateString("fr-FR", {
+          day: "numeric",
+          month: "short",
+        })} au ${week[6].toLocaleDateString("fr-FR", {
+          day: "numeric",
+          month: "short",
+        })}`
+      : view === "Mois"
+      ? date.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
+      : String(y);
+
+  const weekdays = shortDay.map((_, i) =>
+    goals.reduce(
+      (sum, g) =>
+        sum +
+        Object.entries(g.logs || {}).reduce(
+          (s, [k, v]) =>
+            s + (k.startsWith(String(y)) && (fromKey(k).getDay() + 6) % 7 === i ? v : 0),
+          0
+        ),
+      0
+    )
+  );
+
+  const monthScore = scoreOf(
+    goals,
+    new Date(y, m, 1),
+    new Date(y, m + 1, 0)
+  );
+
+  const yearMonths = Array.from({ length: 12 }, (_, i) => {
+    const s = scoreOf(goals, new Date(y, i, 1), new Date(y, i + 1, 0));
+    return {
+      label: MONTHS_SHORT[i],
+      value: s.percent,
+      text: s.total ? `${s.percent}%` : "",
+    };
+  });
+  const yearAvg = Math.round(
+    yearMonths.reduce((acc, item) => acc + item.value, 0) / 12
+  );
+
+  return (
+    <section className="rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg)] p-4 [box-shadow:var(--card-shadow)] sm:p-6 lg:rounded-[32px] lg:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Période de suivi"
+          className="inline-flex rounded-full border border-[var(--border-color)] bg-[var(--container-high)] p-1"
+        >
+          {["Semaine", "Mois", "Année"].map((v) => {
+            const active = view === v;
+            return (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setView(v)}
+                className={`relative rounded-full px-3.5 py-1.5 text-[12px] transition-colors ${
+                  active
+                    ? "text-[var(--hero-text)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                } ${FOCUS}`}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="suivi-period-pill"
+                    transition={{ duration: 0.22 }}
+                    className="absolute inset-0 rounded-full bg-[var(--accent-primary)]"
+                  />
+                ) : null}
+                <span className="relative z-10">{v}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1.5 text-[14px]">
+          <button
+            type="button"
+            aria-label="Précédent"
+            onClick={() => move(-1)}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-color)] hover:bg-[var(--container-high)] ${FOCUS}`}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <span className="min-w-[130px] text-center capitalize">{title}</span>
+          <button
+            type="button"
+            aria-label="Suivant"
+            onClick={() => move(1)}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-color)] hover:bg-[var(--container-high)] ${FOCUS}`}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelect(today())}
+            className={`ml-1 hidden h-9 rounded-full border border-[var(--border-color)] px-3 text-[12px] text-[var(--text-muted)] hover:bg-[var(--container-high)] hover:text-[var(--text-primary)] sm:inline-flex sm:items-center ${FOCUS}`}
+          >
+            Aujourd'hui
+          </button>
+        </div>
+      </div>
+
+      {view === "Semaine" && (
+        <div className="mt-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-2.5 rounded-[22px] border border-[var(--border-color)]/80 bg-[var(--page-bg)]/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                Objectifs hebdomadaires
+              </p>
+              <p className="mt-0.5 text-[19px] tabular-nums">
+                {done}/{weekly.length}{" "}
+                <span className="text-[14px] text-[var(--text-muted)]">
+                  complétés cette semaine
+                </span>
+              </p>
+            </div>
+            <div className="flex items-center gap-3 sm:w-52">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--container-high)]">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${weeklyPct}%` }}
+                  transition={{ duration: 0.35 }}
+                  className="h-full rounded-full bg-[var(--accent-primary)]"
+                />
+              </div>
+              <span className="text-[12px] tabular-nums text-[var(--accent-primary)]">
+                {weeklyPct}%
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-[22px] border border-[var(--border-color)]">
+            <table className="w-full min-w-[600px] border-collapse text-center text-[12px]">
+              <thead>
+                <tr className="bg-[var(--container-high)]/60 text-[var(--text-muted)]">
+                  <th className="px-4 py-3 text-left font-normal">Objectif</th>
+                  {week.map((d, i) => {
+                    const k = dateKey(d);
+                    const isSelected = k === selectedDate;
+                    return (
+                      <th
+                        key={k}
+                        className={`px-2 py-3 font-normal ${
+                          isSelected ? "text-[var(--accent-primary)]" : ""
+                        }`}
+                      >
+                        <span className="block text-[10px] uppercase">{shortDay[i]}</span>
+                        <span className="text-[12px] tabular-nums">{d.getDate()}</span>
+                      </th>
+                    );
+                  })}
+                  <th className="px-4 py-3 text-right font-normal">Semaine</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-color)]">
+                {goals
+                  .filter((g) => g.frequency === "weekly" || g.frequency === "daily")
+                  .map((g) => {
+                    const p = periodState(g, date);
+                    const total = week.reduce((s, d) => s + (g.logs?.[dateKey(d)] || 0), 0);
+                    return (
+                      <tr key={g.id} className="hover:bg-[var(--page-bg)]/60">
+                        <td className="px-4 py-3 text-left">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate font-medium text-[var(--text-primary)]">
+                              {g.title}
+                            </span>
+                            <span className="rounded-full bg-[var(--container-high)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
+                              {g.frequency === "weekly" ? "Hebdo" : "Jour"}
+                            </span>
+                          </div>
+                        </td>
+                        {week.map((d) => {
+                          const k = dateKey(d);
+                          const val = g.logs?.[k] || 0;
+                          const isSelected = k === selectedDate;
+                          return (
+                            <td key={k} className="px-1.5 py-2.5">
+                              <button
+                                type="button"
+                                onClick={() => onSelect(k)}
+                                className={`inline-flex h-8 w-8 items-center justify-center rounded-xl tabular-nums transition-colors ${
+                                  isSelected
+                                    ? "bg-[var(--accent-primary)] text-[var(--hero-text)]"
+                                    : val > 0
+                                    ? "bg-[var(--container-high)] text-[var(--accent-primary)]"
+                                    : "bg-[var(--page-bg)] text-[var(--text-muted)] hover:bg-[var(--container-high)]/70"
+                                } ${FOCUS}`}
+                              >
+                                {val || "·"}
+                              </button>
+                            </td>
+                          );
+                        })}
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          {g.frequency === "daily" ? (
+                            <span className="rounded-full bg-[var(--container-high)] px-2.5 py-1 text-[11px] tabular-nums text-[var(--text-primary)]">
+                              {total}/{g.target * 7}
+                            </span>
+                          ) : (
+                            <span
+                              className={`rounded-full px-2.5 py-1 text-[11px] tabular-nums ${
+                                STATE_BADGE[p.label] ||
+                                "bg-[var(--container-high)] text-[var(--text-muted)]"
+                              }`}
+                            >
+                              {p.count}/{g.target} · {p.label}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {view === "Mois" && (
+        <div className="mt-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[var(--border-color)]/80 bg-[var(--page-bg)]/70 p-4">
+            <div>
+              <p className="text-[22px] tabular-nums">
+                {monthScore.percent}%{" "}
+                <span className="text-[14px] text-[var(--text-muted)]">
+                  de réussite ({monthScore.done}/{monthScore.total})
+                </span>
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-muted)]">
+              {[
+                ["Réussi", "Réussi"],
+                ["En cours", "En cours"],
+                ["Manqué", "Manqué"],
+              ].map(([label, keyName]) => (
+                <span key={label} className="inline-flex items-center gap-1.5">
+                  <i
+                    className="h-3 w-3 rounded-sm"
+                    style={{ background: STATE_COLOR[keyName] }}
+                  />
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="divide-y divide-[var(--border-color)] rounded-[22px] border border-[var(--border-color)] px-4">
+            {goals.map((g) => {
+              const list = periodsOf(g, new Date(y, m, 1), new Date(y, m + 1, 0));
+              if (!list.length) return null;
+              return (
+                <div
+                  key={g.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px]"
+                >
+                  <span className="font-medium text-[var(--text-primary)]">{g.title}</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    {list.map((p) => (
+                      <i
+                        key={p.key}
+                        title={`${p.key} : ${p.label}`}
+                        className="h-4 w-4 rounded-md"
+                        style={{ background: STATE_COLOR[p.label] || "var(--container-high)" }}
+                      />
+                    ))}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {view === "Année" && (
+        <div className="mt-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between text-[12px] text-[var(--text-muted)]">
+            <span>Taux de réussite mensuel</span>
+            <span className="rounded-full bg-[var(--container-high)] px-2.5 py-0.5 tabular-nums text-[var(--accent-primary)]">
+              Moyenne {yearAvg}%
+            </span>
+          </div>
+          <PeriodBarChart items={yearMonths} />
+          <p className="pt-1 text-[13px] text-[var(--text-muted)]">
+            Actions par jour de la semaine
+          </p>
+          <PeriodBarChart
+            items={shortDay.map((d, i) => ({
+              label: d,
+              value: (weekdays[i] / Math.max(1, ...weekdays)) * 100,
+              text: weekdays[i],
+            }))}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function ObjectifsPage({ onLogoutClick }) {
   const { goals, loading, error, addGoal, updateGoal, removeGoal } = useUserData();
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [pendingGoalAction, setPendingGoalAction] = useState(null); // { id, mode: "toggle" | "inc" | "dec" }
+  const [pendingGoalAction, setPendingGoalAction] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [filter, setFilter] = useState("Tous");
@@ -128,8 +553,8 @@ export default function ObjectifsPage({ onLogoutClick }) {
     (goal) =>
       goal.frequency !== "once" ||
       !goal.deadline ||
-      goal.deadline >= selectedDate ||
-      goal.done
+      goal.deadline === selectedDate ||
+      (!goal.done && goal.deadline < selectedDate)
   );
   const currentDone = currentGoals.filter(
     (goal) => goalCount(goal, selected) >= goal.target
@@ -155,8 +580,7 @@ export default function ObjectifsPage({ onLogoutClick }) {
       goals.filter((goal) => {
         if (filter === "Critiques") return goal.priority === "Critique";
         if (filter === "Quotidiens") return goal.frequency === "daily";
-        if (filter === "En cours")
-          return goalCount(goal, selected) < goal.target;
+        if (filter === "En cours") return goalCount(goal, selected) < goal.target;
         return true;
       }),
     [filter, goals, selectedDate]
@@ -213,6 +637,11 @@ export default function ObjectifsPage({ onLogoutClick }) {
     });
     setFormOpen(true);
   };
+
+  const openDatedGoal = () => {
+    openNewGoal();
+    setForm((f) => ({ ...f, frequency: "once", deadline: selectedDate }));
+  };
   const openEditGoal = (goal) => {
     setEditingId(goal.id);
     setForm({
@@ -237,9 +666,7 @@ export default function ObjectifsPage({ onLogoutClick }) {
       priority: form.priority,
       frequency: form.frequency,
       target:
-        form.frequency === "once"
-          ? 1
-          : Math.max(1, Number(form.target) || 1),
+        form.frequency === "once" ? 1 : Math.max(1, Number(form.target) || 1),
       deadline: form.deadline,
       time: form.time.trim(),
     };
@@ -255,11 +682,16 @@ export default function ObjectifsPage({ onLogoutClick }) {
       setSaving(false);
     }
   };
-  const logCompletion = async (goal, direction, mode = direction > 0 ? "inc" : "dec") => {
+  const logCompletion = async (
+    goal,
+    direction,
+    mode = direction > 0 ? "inc" : "dec"
+  ) => {
     if (pendingGoalAction?.id === goal.id || deleting) return;
     const currentTotal = goalCount(goal, selected);
     if (direction < 0 && currentTotal <= 0) return;
-    if (goal.frequency !== "once" && direction > 0 && currentTotal >= goal.target) return;
+    if (goal.frequency !== "once" && direction > 0 && currentTotal >= goal.target)
+      return;
 
     let changes;
     if (goal.frequency === "once") {
@@ -267,12 +699,16 @@ export default function ObjectifsPage({ onLogoutClick }) {
       changes = { done: nextDone, doneDate: nextDone ? selectedDate : "" };
     } else {
       const logs = { ...(goal.logs || {}) };
-      const count = Math.min(
-        goal.target,
-        Math.max(0, (logs[selectedDate] || 0) + direction)
-      );
-      if (count) logs[selectedDate] = count;
-      else delete logs[selectedDate];
+      let day = selectedDate;
+      if (direction < 0 && !logs[day]) {
+        day = getPeriodKeys(goal, selected)
+          .filter((k) => logs[k])
+          .pop();
+      }
+      if (!day) return;
+      const count = Math.max(0, (logs[day] || 0) + direction);
+      if (count) logs[day] = count;
+      else delete logs[day];
       changes = { logs };
     }
 
@@ -282,7 +718,9 @@ export default function ObjectifsPage({ onLogoutClick }) {
     } catch {
       // Erreur affichée par le contexte.
     } finally {
-      setPendingGoalAction((current) => (current?.id === goal.id ? null : current));
+      setPendingGoalAction((current) =>
+        current?.id === goal.id ? null : current
+      );
     }
   };
   const deleteGoal = async () => {
@@ -305,9 +743,19 @@ export default function ObjectifsPage({ onLogoutClick }) {
   return (
     <AppPageShell onLogoutClick={onLogoutClick}>
       <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 pb-10 lg:max-w-[1280px] lg:gap-7 lg:pb-14">
-        {error ? <p role="alert" className="rounded-xl bg-[var(--pending-bg)] px-4 py-3 text-sm text-[var(--pending-text)]">{error}</p> : null}
-        {loading ? <p role="status" className="text-sm text-[var(--text-muted)]">Chargement de tes objectifs et transactions…</p> : null}
-        {/* En-tête : design mobile inchangé, typographie & alignement desktop revalorisés */}
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-xl bg-[var(--pending-bg)] px-4 py-3 text-sm text-[var(--pending-text)]"
+          >
+            {error}
+          </p>
+        ) : null}
+        {loading ? (
+          <p role="status" className="text-sm text-[var(--text-muted)]">
+            Chargement de tes objectifs et transactions…
+          </p>
+        ) : null}
         <section
           className="flex flex-col gap-1 lg:flex-row lg:items-end lg:justify-between lg:gap-6"
           aria-labelledby="goals-page-title"
@@ -339,7 +787,6 @@ export default function ObjectifsPage({ onLogoutClick }) {
           </button>
         </section>
 
-        {/* Cartes KPI : mobile conservé, chiffres & libellés plus affirmés sur desktop */}
         <section
           className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-5"
           aria-label="Résumé des objectifs"
@@ -389,14 +836,22 @@ export default function ObjectifsPage({ onLogoutClick }) {
           ))}
         </section>
 
-        {/* Grille principale : colonne principale + colonne latérale élargie sur desktop */}
+        <SuiviPeriodes
+          goals={goals}
+          selectedDate={selectedDate}
+          onSelect={(k) => {
+            setSelectedDate(k);
+            const d = fromKey(k);
+            setCalendarMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+          }}
+        />
+
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(380px,0.95fr)] xl:gap-7">
           <div className="flex min-w-0 flex-col gap-5 lg:gap-7">
-            {/* Calendrier */}
             <motion.section
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg)] p-4 [box-shadow:var(--card-shadow)] sm:p-6 lg:rounded-[32px] lg:p-7"
+              className="rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg)] p-4 [box-shadow:var(--hero-shadow)] sm:p-6 lg:rounded-[32px] lg:p-7"
               aria-labelledby="calendar-title"
             >
               <div className="flex items-center justify-between gap-3">
@@ -465,8 +920,9 @@ export default function ObjectifsPage({ onLogoutClick }) {
                 <p className="text-[16px] capitalize lg:text-[19px]">
                   {monthLabel}
                 </p>
-                <span className="text-[10px] text-[var(--text-muted)] lg:text-[12px]">
-                  ? activité enregistrée
+                <span className="inline-flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] lg:text-[12px]">
+                  <i className="h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
+                  activité enregistrée
                 </span>
               </div>
 
@@ -492,6 +948,12 @@ export default function ObjectifsPage({ onLogoutClick }) {
                     0
                   );
                   const selectedDay = key === selectedDate;
+                  const planned = goals.some(
+                    (g) =>
+                      g.frequency === "once" &&
+                      !g.done &&
+                      g.deadline === key
+                  );
                   return (
                     <button
                       key={key}
@@ -508,6 +970,10 @@ export default function ObjectifsPage({ onLogoutClick }) {
                           : inMonth
                           ? "text-[var(--text-primary)] hover:bg-[var(--container-high)]"
                           : "text-[var(--text-muted)]/45 hover:bg-[var(--container-high)]"
+                      } ${
+                        planned && !selectedDay
+                          ? "ring-1 ring-[var(--accent-primary)]"
+                          : ""
                       } ${FOCUS}`}
                     >
                       <span>{date.getDate()}</span>
@@ -540,7 +1006,7 @@ export default function ObjectifsPage({ onLogoutClick }) {
                 </div>
                 <button
                   type="button"
-                  onClick={openNewGoal}
+                  onClick={openDatedGoal}
                   className={`inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-4 text-[11px] text-[var(--hero-text)] lg:h-10 lg:px-5 lg:text-[13px] ${FOCUS}`}
                 >
                   <Plus className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
@@ -549,12 +1015,11 @@ export default function ObjectifsPage({ onLogoutClick }) {
               </div>
             </motion.section>
 
-            {/* Liste des objectifs */}
             <motion.section
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.08 }}
-              className="rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg)] p-4 [box-shadow:var(--card-shadow)] sm:p-6 lg:rounded-[32px] lg:p-7"
+              className="rounded-[28px] border border-[var(--border-color)] bg-[var(--card-bg)] p-4 [box-shadow:var(--hero-shadow)] sm:p-6 lg:rounded-[32px] lg:p-7"
               aria-labelledby="goal-list-title"
             >
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -720,7 +1185,10 @@ export default function ObjectifsPage({ onLogoutClick }) {
                                     className={`inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-color)] text-[13px] disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:w-8 lg:text-[14px] ${FOCUS}`}
                                   >
                                     {isBusy && pendingMode === "dec" ? (
-                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                      <Loader2
+                                        className="h-3.5 w-3.5 animate-spin"
+                                        aria-hidden="true"
+                                      />
                                     ) : (
                                       "-"
                                     )}
@@ -733,7 +1201,10 @@ export default function ObjectifsPage({ onLogoutClick }) {
                                     className={`inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--container-high)] text-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:w-8 ${FOCUS}`}
                                   >
                                     {isBusy && pendingMode === "inc" ? (
-                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                      <Loader2
+                                        className="h-3.5 w-3.5 animate-spin"
+                                        aria-hidden="true"
+                                      />
                                     ) : (
                                       "+"
                                     )}
@@ -784,7 +1255,6 @@ export default function ObjectifsPage({ onLogoutClick }) {
             </motion.section>
           </div>
 
-          {/* Colonne latérale : progression globale, graphique & règles */}
           <aside className="flex min-w-0 flex-col gap-5 lg:gap-7">
             <motion.section
               initial={{ opacity: 0, y: 10 }}
@@ -1015,7 +1485,6 @@ export default function ObjectifsPage({ onLogoutClick }) {
           </aside>
         </div>
 
-        {/* Modale de création / édition */}
         <AnimatePresence>
           {formOpen ? (
             <motion.div
@@ -1138,9 +1607,12 @@ export default function ObjectifsPage({ onLogoutClick }) {
                     </select>
                   </label>
                   <label className="flex flex-col gap-1.5 text-[11px] text-[var(--text-muted)] lg:text-[13px]">
-                    Échéance (facultatif)
+                    {form.frequency === "once"
+                      ? "Date de l'objectif"
+                      : "Échéance (facultatif)"}
                     <input
                       type="date"
+                      required={form.frequency === "once"}
                       value={form.deadline}
                       onChange={(event) =>
                         updateForm("deadline", event.target.value)
@@ -1173,8 +1645,19 @@ export default function ObjectifsPage({ onLogoutClick }) {
                       disabled={saving || loading}
                       className={`inline-flex h-11 items-center gap-2 rounded-full bg-[var(--accent-primary)] px-5 text-[12px] text-[var(--hero-text)] disabled:cursor-wait disabled:opacity-75 lg:text-[13px] ${FOCUS}`}
                     >
-                      {saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" /> : <Check className="h-4 w-4" />}
-                      {saving ? "Enregistrement…" : editingId ? "Enregistrer" : "Créer l'objectif"}
+                      {saving ? (
+                        <span
+                          className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Check className="h-4 w-4" />
+                      )}
+                      {saving
+                        ? "Enregistrement…"
+                        : editingId
+                        ? "Enregistrer"
+                        : "Créer l'objectif"}
                     </button>
                   </div>
                 </form>
